@@ -3,7 +3,7 @@ import { recapInsights, recapRangeSchema, type ListeningRecap, type RecapRange }
 import { listeningDays } from '../shared/listening-days'
 import { DatabaseSync } from 'node:sqlite'
 import { safeStorage } from 'electron'
-import { randomUUID } from 'node:crypto'
+import { randomUUID,createHash } from 'node:crypto'
 import type { ListeningStats } from '../shared/daily'
 import { defaultPreferences, type Preferences, type Connection, type ConnectionInput, type Settings, type ListenLater, type QueueItem, type HistoryItem } from '../shared/types'
 
@@ -80,6 +80,8 @@ export class Store {
     const id = JSON.stringify(item.target)
     this.set('history', [{ id, item, position, duration, playedAt: Date.now() }, ...this.history().filter(x => x.id !== id)].slice(0, 500))
   }
+  // Index invalidation uses the encrypted credential revision, never a password-derived digest.
+  connectionRevision(id:string){const row=this.db.prepare('SELECT config,secret FROM servers WHERE id=?').get(id);if(!row)throw Error('This server was removed.');return createHash('sha256').update(String(row.config)).update(Buffer.from(row.secret as Uint8Array)).digest('hex')}
   connections(): Connection[] { return this.db.prepare('SELECT config FROM servers ORDER BY rowid').all().map(row => JSON.parse(row.config as string) as Connection) }
   connection(id: string): { config: Connection; secret: string } {
     const row = this.db.prepare('SELECT config, secret FROM servers WHERE id = ?').get(id)

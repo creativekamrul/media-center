@@ -14,6 +14,7 @@ const extensions=new Set(['.mp3','.flac','.wav','.wave','.m4a','.m4b','.aac','.o
 export class LocalLibrary {
  private scans=new Map<string,Promise<Index>>()
  constructor(private store:Store,private local:LocalFiles){}
+ async metadataSnapshot(rootId:string){const snapshot=await this.index(rootId);const overrides=this.store.get<PersonalState>('personal-library')?.metadata??{};return {...snapshot,files:snapshot.files.map(file=>applyMetadata(file,overrides[progressKey({kind:'local-file',serverId:'local',rootId,fileId:file.id})]))}}
  private async scan(rootId:string):Promise<Index>{
   const root=this.local.roots().find(r=>r.id===rootId);if(!root)throw Error('Choose a local source.')
   const result:Index={version:4,files:[],updatedAt:Date.now(),warnings:[]},pending=[''],seen=new Set<string>();let entriesRead=0

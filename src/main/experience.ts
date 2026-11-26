@@ -25,7 +25,7 @@ import {Audiobookshelf} from './providers/audiobookshelf'
 import {playlistFile} from './local-playlist-file'
 import {trackQueue} from './daily'
 import {musicMixItems} from './home-mixes'
-export function registerExperience(handle:Handle,store:Store,player:Player,downloads:Downloads,local:LocalFiles,index:LocalLibrary,provider:(id:string)=>Navidrome|Audiobookshelf,window:()=>BrowserWindow,inbox:()=>Promise<InboxEpisode[]>,changed:()=>void,reset:()=>Promise<void>,undo?:UndoJournal,dtProvider?:(id:string)=>Downtify){
+export function registerExperience(handle:Handle,store:Store,player:Player,downloads:Downloads,local:LocalFiles,index:LocalLibrary,provider:(id:string)=>Navidrome|Audiobookshelf,window:()=>BrowserWindow,inbox:()=>Promise<InboxEpisode[]>,changed:()=>void,reset:()=>Promise<void>,undo?:UndoJournal,dtProvider?:(id:string)=>Downtify,clearIndex?:()=>void,indexedExplore?:(scope?:string)=>{items:import('../shared/recommendations').Recommendation[];warnings:string[]}|null){
  const prefs=()=>experienceSchema.parse(store.get('experience')??{})
  const localQueue=(rootId:string,f:{id:string;title:string;artist:string;name:string;duration:number;album:string}):QueueItem=>({target:{kind:'local-file',serverId:'local',rootId,fileId:f.id},title:f.title,subtitle:f.artist||f.name,duration:f.duration,context:f.album})
  handle('experience:get',z.undefined(),prefs)
@@ -76,6 +76,7 @@ export function registerExperience(handle:Handle,store:Store,player:Player,downl
   return {copies:copies.sort((a,b)=>a.source.localeCompare(b.source)),warnings}
  })
  handle('explore:get',id.optional(),async scope=>{
+  const indexed=indexedExplore?.(scope);if(indexed)return indexed
   const includes=(key:string)=>!scope||scope===key
   const pool:{item:QueueItem;source:string}[]=[],warnings:string[]=[]
   const albums=new Map<string,SearchCollection>()
@@ -136,8 +137,8 @@ export function registerExperience(handle:Handle,store:Store,player:Player,downl
  })
  player.autoplay=async current=>{if(!prefs().autoplay||!['music-track','local-file'].includes(current.target.kind))return[];let pool:QueueItem[]=[];if(current.target.kind==='local-file'){const r=await index.query({rootId:current.target.rootId,view:'songs',page:0,search:'',sort:'title'});pool=r.tracks.map(t=>localQueue(current.target.kind==='local-file'?current.target.rootId:'',t))}else if(current.target.kind==='music-track'){const p=provider(current.target.serverId);if(p instanceof Navidrome){const t=await p.track(current.target.trackId);const r=await p.catalog({serverId:current.target.serverId,libraryId:'all',view:'songs',page:0,search:t.artist});pool=r.items.filter((t):t is MusicTrack=>t.kind==='music-track').map(trackQueue)}}const used=new Set(player.state.queue.map(q=>progressKey(q.target)));const candidates=musicMixItems(pool.filter(q=>!used.has(progressKey(q.target))));for(let i=candidates.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]]}return candidates.slice(0,20)}
  handle('data:reset',z.enum(['cache','personal','all']),async scope=>{const labels={cache:'Clear cached artwork, metadata and library indexes? They will be rebuilt. Saved listening data and original media are kept.',personal:'Remove local history, statistics, notes, plans, queues, local favorites/playlists, lyric matches, personal shelves, offline plans, custom metadata/artwork, show preferences and list views? Server accounts, preferences, original files and server data are kept.',all:'Reset Media Center and remove its saved accounts, keys, preferences, personal data and downloaded copies? The app will restart. Original local files and server data are kept.'};const answer=await dialog.showMessageBox(window(),{type:'warning',title:'Reset Media Center',message:labels[scope],buttons:['Cancel','Remove data'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return false
-  if(scope==='all'){await reset();return true}
-  if(scope==='personal'){undo?.clear();await player.command({action:'stop'});await player.edit({action:'clear'});store.resetData('personal')}else store.resetData('cache')
+  if(scope==='all'){clearIndex?.();await reset();return true}
+  if(scope==='personal'){undo?.clear();await player.command({action:'stop'});await player.edit({action:'clear'});store.resetData('personal')}else {clearIndex?.();store.resetData('cache')}
   changed();return true
  })
 }

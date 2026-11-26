@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Connection, Library, MusicAlbum, MusicTrack, Page, MusicArtist, MusicPlaylist, MusicBrowseInput, MusicPage, MusicDetail, MusicEntity, RadioStation } from '../../shared/types'
 import { coverData, json, serverUrl } from './http'
 import { navidromeLyrics } from '../lyric-sources'
+import type {EditableRadio} from '../../shared/navidrome-tools'
 
 const albumSchema = z.object({ id: z.string(), name: z.string(), artist: z.string().default('Unknown artist'), songCount: z.number().default(0), year: z.number().optional(), coverArt: z.string().optional(), starred: z.string().optional(), userRating: z.number().optional(), genre: z.string().optional(), duration: z.number().optional(), playCount: z.number().optional(), artistId: z.string().optional() })
 const songSchema = z.object({ created: z.string().nullish(), id: z.string(), title: z.string(), artist: z.string().default('Unknown artist'), album: z.string().default(''), duration: z.number().default(0), suffix: z.string().optional(), bitRate: z.number().optional(), samplingRate: z.number().optional(), bitDepth: z.number().optional(), starred: z.string().optional(), userRating: z.number().optional(), coverArt: z.string().optional(), albumId: z.string().optional(), artistId: z.string().optional(), genre: z.string().optional(), year: z.number().optional(), track: z.number().optional(), discNumber: z.number().optional(), playCount: z.number().optional() })
@@ -24,6 +25,10 @@ export class Navidrome {
   }
   async lyrics(trackId: string) { return navidromeLyrics((await this.get('getLyricsBySongId', { id: trackId })).lyricsList) }
   async test() { await this.get('ping') }
+  async allArtists(){
+    const data=z.object({index:z.array(z.object({artist:z.array(z.unknown()).default([])})).default([])}).parse((await this.get('getArtists')).artists)
+    return data.index.flatMap(group=>group.artist.map(artist=>this.artist(artist)))
+  }
   async libraries(): Promise<Library[]> {
     const response = await this.get('getMusicFolders')
     return z.object({ musicFolder: z.array(z.object({ id: z.union([z.string(), z.number()]), name: z.string() })).default([]) }).parse(response.musicFolders).musicFolder.map(l => ({ id: String(l.id), serverId: this.connection.id, name: `${this.connection.name} · ${l.name}`, kind: 'music' }))
@@ -103,9 +108,26 @@ export class Navidrome {
     return this.playlist((await this.get('getPlaylist', { id: playlistId })).playlist)
   }
   async deletePlaylist(id: string) { await this.get('deletePlaylist', { id }, true) }
+  async artistInfo(id:string){
+    const data=z.object({biography:z.string().default(''),similarArtist:z.array(z.unknown()).default([])}).parse((await this.get('getArtistInfo2',{id,count:'20',includeNotPresent:'false'})).artistInfo2??{})
+    return {biography:data.biography,similar:data.similarArtist.map(a=>this.artist(a)).filter(a=>a.id!=='-1'&&a.id!==id)}
+  }
+  private async radioRecords(){
+    return z.object({internetRadioStation:z.array(z.object({id:z.union([z.string(),z.number()]),name:z.string(),streamUrl:z.string(),homepageUrl:z.string().optional(),homePageUrl:z.string().optional()})).default([])}).parse((await this.get('getInternetRadioStations')).internetRadioStations??{}).internetRadioStation.map(r=>({id:String(r.id),name:r.name,stream:r.streamUrl,homepage:r.homepageUrl??r.homePageUrl??''}))
+  }
+  private radioRevision(r:{id:string;name:string;stream:string;homepage:string}){return createHash('sha256').update(JSON.stringify(r)).digest('hex')}
+  async editableRadios():Promise<EditableRadio[]>{return(await this.radioRecords()).map(r=>({id:r.id,name:r.name,homepage:r.homepage,revision:this.radioRevision(r)}))}
+  async changeRadio(input:{action:'save'|'delete';id?:string;revision?:string;name?:string;stream?:string;homepage?:string}){
+    const existing=input.id?(await this.radioRecords()).find(r=>r.id===input.id):undefined
+    if(input.id&&(!existing||input.revision!==this.radioRevision(existing)))throw Error('The radio station changed. Reload the list before editing.')
+    if(input.action==='delete'){if(!existing)throw Error('Choose a radio station.');await this.get('deleteInternetRadioStation',{id:existing.id},true);return}
+    const stream=input.stream||existing?.stream||'',homepage=input.homepage??''
+    for(const value of [stream,...(homepage?[homepage]:[])]){let url:URL;try{url=new URL(value)}catch{throw Error('Enter an HTTP or HTTPS radio address.')}if(!['http:','https:'].includes(url.protocol))throw Error('Enter an HTTP or HTTPS radio address.')}
+    await this.get(existing?'updateInternetRadioStation':'createInternetRadioStation',{...(existing?{id:existing.id}:{}),name:input.name!,streamUrl:stream,homepageUrl:homepage},true)
+  }
   async radios(): Promise<RadioStation[]> {
-    const data = z.object({ internetRadioStation: z.array(z.object({ id: z.union([z.string(), z.number()]), name: z.string(), homePageUrl: z.string().optional() })).default([]) }).parse((await this.get('getInternetRadioStations')).internetRadioStations ?? {})
-    return data.internetRadioStation.map(s => ({ kind: 'radio', id: String(s.id), serverId: this.connection.id, title: s.name, homepage: s.homePageUrl }))
+    const data = z.object({ internetRadioStation: z.array(z.object({ id: z.union([z.string(), z.number()]), name: z.string(), homePageUrl: z.string().optional(), homepageUrl:z.string().optional() })).default([]) }).parse((await this.get('getInternetRadioStations')).internetRadioStations ?? {})
+    return data.internetRadioStation.map(s => ({ kind: 'radio', id: String(s.id), serverId: this.connection.id, title: s.name, homepage: s.homepageUrl??s.homePageUrl }))
   }
   async radioUrl(id: string): Promise<string> {
     const data = z.object({ internetRadioStation: z.array(z.object({ id: z.union([z.string(), z.number()]), streamUrl: z.string() })).default([]) }).parse((await this.get('getInternetRadioStations')).internetRadioStations ?? {})

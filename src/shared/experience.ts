@@ -1,3 +1,4 @@
+import type {LibraryIndexAPI} from './library-index'
 import {viewPinsSchema} from './view-pins'
 import {z} from 'zod'
 import type {QueueItem} from './types'
@@ -38,7 +39,7 @@ export interface SearchCollection {
  cover?:string
 }
 export interface SearchGroup {collections?:SearchCollection[];id:string;name:string;items:QueueItem[];unavailable?:string[]}
-export interface ExperienceAPI {
+export interface ExperienceAPI extends LibraryIndexAPI {
  exploreSources():Promise<{id:string;name:string}[]>
  savedCopies(input:{serverId:string;trackId:string}):Promise<{copies:{source:string;item:QueueItem}[];warnings:string[]}>
  explore(source?:string):Promise<{items:import('./recommendations').Recommendation[];warnings:string[]}>

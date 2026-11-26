@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.0-beta.1
+
+Local desktop expansion preview; the broader expansion is not complete.
+
+- Add a separate persistent SQLite metadata index with atomic source generations, account isolation, background refresh/pause, previous-snapshot preservation and restart reuse. No settings, credentials, progress or original-media cache migration is performed.
+- Paginate central search, artist releases/tracks and creator book lists in the database. Reject mixed-generation pagination. Author/narrator scans no longer stop after ten pages; creator search replies contain a bounded first book page.
+- Feed audio recommendations from indexed catalogs with media-specific creator affinity, available genre/favorite signals, daily candidate rotation and explanations. Add indexed Jellyfin viewing suggestions and TV episode indexing while retaining native queues.
+- Add Navidrome artist biographies/similar artists, album rating controls and reviewed radio CRUD with private stream addresses, fresh revision checks and no uncertain-write replay.
+- Add book-only Audiobookshelf metadata, whole-book chapter and native-selected cover editing, with server review, observed-conflict rejection and permission errors. Server file identities and listening progress remain separate.
+- Keep incomplete work explicit in docs/DESKTOP-EXPANSION-PLAN.md, including deeper server management, Jellyfin offline/playlist/trickplay, broader recovery and accessibility/localization. Windows trusted signing remains optional and requires an external certificate/service.
+
 ## 2.5.0
 
 - Add connected Explore search with ranked title matches and content-grouped artists, tracks, albums, authors/narrators, audiobooks, indexed podcast episodes, movies and shows. Keep source/type filters, partial-failure messages and explicit retry.

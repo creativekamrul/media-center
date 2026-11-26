@@ -4,11 +4,12 @@ import type {QueueItem} from './types'
 import type {JfItem,JfLibrary} from './jellyfin'
 import type {PersonResult} from './personal-library'
 export type ResultKind='artists'|'albums'|'playlists'|'tracks'|'books'|'podcasts'|'movies'|'tv'|'creators'
-export type SearchResult=
+export type SearchResult=(
  |{kind:'collection';category:'artists'|'albums';key:string;title:string;subtitle:string;source:string;sourceId:string;collection:SearchCollection}
  |{kind:'track';category:'tracks'|'books'|'podcasts';key:string;title:string;subtitle:string;source:string;sourceId:string;item:QueueItem;unavailable:boolean}
  |{kind:'jellyfin';category:'artists'|'albums'|'playlists'|'tracks'|'movies'|'tv';key:string;title:string;subtitle:string;source:string;sourceId:string;item:JfItem;library:JfLibrary&{serverId:string;serverName:string}}
- |{kind:'creator';category:'creators';key:string;title:string;subtitle:string;source:string;sourceId:string;people:PersonResult[]}
+ |{kind:'creator';category:'creators';key:string;title:string;subtitle:string;source:string;sourceId:string;people:PersonResult[];totalBooks?:number;indexRevision?:string}
+)&{traits?:{genres?:string[];favorite?:boolean;addedAt?:number}}
 export const searchName=(value:string)=>value.trim().normalize('NFKC').toLocaleLowerCase()
 export const resultLabels:Record<ResultKind,string>={artists:'Artists',albums:'Albums',playlists:'Playlists',tracks:'Tracks',books:'Audiobooks',podcasts:'Podcasts',movies:'Movies',tv:'Shows & episodes',creators:'Authors & narrators'}
 const jfCategories={MusicArtist:'artists',MusicAlbum:'albums',Playlist:'playlists',Audio:'tracks',Movie:'movies',Series:'tv',Season:'tv',Episode:'tv'} as const

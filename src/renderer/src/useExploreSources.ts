@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react'
 import type {Recommendation} from '../../shared/recommendations'
 import {api} from './actions'
 import {message} from './ui'
@@ -39,6 +39,11 @@ export function useSourceShelves<T>(revision:number, listSources:()=>Promise<{id
   return {items,sources,busy:starting||sources.some(s=>s.pending),error,retry:(id:string)=>retry.current(id)}
 }
 
+let indexRevision=0,indexSignature='',indexTimer:ReturnType<typeof setInterval>|undefined
+const indexListeners=new Set<()=>void>()
+function subscribeIndex(listener:()=>void){indexListeners.add(listener);if(!indexTimer)indexTimer=setInterval(()=>{if(document.visibilityState==='hidden')return;void api.libraryIndexStatus().then(status=>{const signature=JSON.stringify(status.sources.map(s=>[s.id,s.updated]));if(indexSignature&&signature!==indexSignature){indexRevision++;for(const notify of indexListeners)notify()}indexSignature=signature}).catch(()=>{})},2500);return()=>{indexListeners.delete(listener);if(!indexListeners.size&&indexTimer){clearInterval(indexTimer);indexTimer=undefined}}}
+export function useIndexRevision(){return useSyncExternalStore(subscribeIndex,()=>indexRevision)}
 export function useExploreSources(revision:number){
-  return useSourceShelves<Recommendation>(revision,api.exploreSources,api.explore)
+  const index=useIndexRevision()
+  return useSourceShelves<Recommendation>(revision+index,api.exploreSources,api.explore)
 }

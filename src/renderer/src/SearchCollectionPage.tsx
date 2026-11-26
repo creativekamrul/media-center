@@ -1,3 +1,4 @@
+import {AlbumRating} from './NavidromeTools'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,Play} from 'lucide-react'
 import type {SearchCollection} from '../../shared/experience'
@@ -52,7 +53,7 @@ export function SearchCollectionPage({collection,back,open,error}:{collection:Se
       {collection.provider==='local'?<div className="art"><TrackArtwork item={tracks[0]}/></div>:art(collection)}
       <div className="detail-heading"><p className="eyebrow">{collection.kind} · {collection.provider}</p><h2>{collection.title}</h2><p>{collection.subtitle}</p>
         {data&&<p>{tracks.length} tracks</p>}<ListenActions items={tracks} error={error}/></div>
-    </CollectionHeader>
+    </CollectionHeader>{collection.provider==='navidrome'&&collection.kind==='album'&&<AlbumRating serverId={collection.sourceId} id={collection.id} error={error}/>}
     {failure?<p role="alert">{failure}</p>:!data?<p role="status">Loading collection…</p>:null}
     {!!data?.releases.length&&<ArtistDiscography releases={data.releases.map(r=>({id:r.id,title:r.title,art:art(r)}))} onOpen={id=>{const r=data.releases.find(r=>r.id===id);if(r)open(r)}}/>}
     {tracks.slice(0,limit).map((item,index)=><div className="artist-track" key={index}><span>{index+1}</span><TrackArtwork item={item}/><div><strong>{item.title}</strong><small>{item.subtitle}</small></div><span>{duration(item.duration??0)}</span><button aria-label={`Play ${item.title}`} className="icon-button" onClick={()=>void api.play({queue:tracks,index}).catch(e=>error(message(e)))}><Play size={16}/></button></div>)}

@@ -1,0 +1,6 @@
+simulation: Desktop Audiobookshelf book management
+routing: path
+mocks:
+  - name: Audiobookshelf Desktop Management Fixture
+    routeKey: abs
+    path: ../mocks/abs-desktop-management/config.yaml

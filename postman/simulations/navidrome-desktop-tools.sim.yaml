@@ -1,0 +1,6 @@
+simulation: Desktop Navidrome metadata and radio management
+routing: path
+mocks:
+  - name: Navidrome Desktop Tools Fixture
+    routeKey: navidrome
+    path: ../mocks/navidrome-desktop-tools/config.yaml

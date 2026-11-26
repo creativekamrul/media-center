@@ -1,3 +1,4 @@
+import {radioChange} from '../shared/navidrome-tools'
 import {browseAllMusic,musicQuerySchema} from './music-libraries'
 import {UndoJournal,assertUnchanged} from './undo'
 import {LocalLibrary} from './local-library'
@@ -28,6 +29,9 @@ export function registerFeatures(handle: Handle, store: Store, player: Player, l
   const browseMusic = (i: import('../shared/types').MusicBrowseInput) => cached(`music:${JSON.stringify(i)}`,()=>nav(i.serverId).catalog(i))
   handle('music:browse', musicQuerySchema.extend({serverId:id,libraryId:id}).strict(), browseMusic)
   handle('music:browse-all', musicQuerySchema, i => browseAllMusic(store.connections(),i,browseMusic))
+  handle('music:artist-info',z.object({serverId:id,id}).strict(),i=>cached(`music:artist-info:${i.serverId}:${i.id}`,()=>nav(i.serverId).artistInfo(i.id)))
+  handle('music:radios',id,server=>nav(server).editableRadios())
+  handle('music:radio-change',radioChange,async input=>{const p=nav(input.serverId);if(input.action==='delete'){const station=(await p.editableRadios()).find(r=>r.id===input.id);if(!station||station.revision!==input.revision)throw Error('The radio station changed. Reload the list.');const answer=await dialog.showMessageBox(window(),{type:'warning',title:'Remove radio station',message:`Remove “${station.name}” from this server?`,buttons:['Cancel','Remove station'],defaultId:0,cancelId:0,noLink:true});if(answer.response!==1)return false}await p.changeRadio(input);store.cacheClear(`music:`);return true})
   handle('music:detail', z.object({ serverId: id, kind: z.enum(['album','artist','playlist']), id }).strict(), i => nav(i.serverId).collection(i.kind, i.id))
   handle('music:favorite', z.object({ serverId: id, kind: z.enum(['song','album','artist']), id, favorite: z.boolean() }).strict(), async i => {const p=nav(i.serverId),before=i.kind==='song'?(await p.track(i.id)).starred:(await p.collection(i.kind,i.id))[i.kind]?.starred;await p.favorite(i.kind,i.id,i.favorite);store.cacheClear();undo?.add('favorite change',async()=>{const now=i.kind==='song'?(await p.track(i.id)).starred:(await p.collection(i.kind,i.id))[i.kind]?.starred;assertUnchanged(i.favorite,!!now);await p.favorite(i.kind,i.id,!!before);store.cacheClear()})})
   handle('music:rate', z.object({ serverId: id, id, rating: z.number().int().min(0).max(5) }).strict(), async i=>{await nav(i.serverId).rate(i.id,i.rating);store.cacheClear()})

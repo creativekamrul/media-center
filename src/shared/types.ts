@@ -1,3 +1,5 @@
+import type {AbsManagementAPI} from './abs-management'
+import type {NavidromeToolsAPI} from './navidrome-tools'
 import type {DowntifyAPI} from './downtify'
 import type { JellyfinAPI } from './jellyfin'
 import type {PersonalAPI as importPersonalAPI} from './personal-library'
@@ -42,7 +44,7 @@ export interface UpdateState {
   status: 'unavailable' | 'idle' | 'checking' | 'up-to-date' | 'available' | 'downloading' | 'ready' | 'installing' | 'error'
   version?: string; percent?: number; transferred?: number; total?: number; checkedAt?: number; error?: string
 }
-export interface DesktopAPI extends DowntifyAPI, JellyfinAPI, importPersonalAPI, DailyAPI, ExperienceAPI, importStudioAPI {
+export interface DesktopAPI extends AbsManagementAPI, NavidromeToolsAPI, DowntifyAPI, JellyfinAPI, importPersonalAPI, DailyAPI, ExperienceAPI, importStudioAPI {
   windowControl(action:'get'|'minimize'|'maximize'|'close'):Promise<WindowState>
   onWindowState(listener:(state:WindowState)=>void):()=>void
   releaseNews(action:'get'|'seen'|'changelog'):Promise<{version:string;unread:boolean}>

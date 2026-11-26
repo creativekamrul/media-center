@@ -1,3 +1,8 @@
+import {registerAbsManagement} from './abs-management'
+import {indexedRecommendations,indexedVideoRecommendations} from './indexed-recommendations'
+import {LibraryIndex} from './library-index'
+import {libraryIndexSources} from './library-index-sources'
+import {indexQuery,creatorQuery} from '../shared/library-index'
 import {registerDowntify} from './downtify'
 import {VideoHost} from './video-host'
 import {registerJellyfin} from './jellyfin'
@@ -46,6 +51,7 @@ let window: BrowserWindow | undefined
 let miniWindow: BrowserWindow | undefined
 let downloads: Downloads
 let discord: DiscordPresence
+let libraryIndex: LibraryIndex | undefined
 let store: Store
 let jellyfin: JellyfinPlayer | undefined
 let player: Player
@@ -199,10 +205,19 @@ else {
     handle('undo:get',z.undefined(),()=>undo.snapshot());handle('undo:apply',z.undefined(),()=>undo.undo())
     const localIndex=registerFeatures(handle, store, player, local, provider, () => window!,undo)
     const daily=registerDaily(handle,store,player,downloads,provider,()=>window!,undo)
+    const indexSources=()=>libraryIndexSources(store,local,localIndex,provider,downtify.provider,()=>daily.inbox())
+    try{libraryIndex=new LibraryIndex(join(app.getPath('userData'),'library-index.sqlite'),indexSources)}catch{libraryIndex=new LibraryIndex(':memory:',indexSources,250000,'The persistent metadata index could not open. Search is using a temporary index; check disk space and restart. Your settings and downloaded media are unchanged.')}
+    registerAbsManagement(handle,id=>{const p=provider(id);if(!(p instanceof Audiobookshelf))throw Error('Choose an Audiobookshelf server.');return p},()=>window!,serverId=>{libraryIndex!.refresh(true,'server:'+serverId);for(const w of [window,miniWindow])if(w&&!w.isDestroyed())w.webContents.send('personal:changed')})
+    handle('library-index:video-recommendations',z.string().min(1).max(2048),id=>indexedVideoRecommendations(libraryIndex!,store,id))
+    handle('library-index:search',indexQuery,i=>{libraryIndex!.refresh();return libraryIndex!.search(i)})
+    handle('library-index:creator',creatorQuery,i=>libraryIndex!.creatorBooks(i))
+    handle('library-index:status',z.undefined(),()=>libraryIndex!.status())
+    handle('library-index:pause',z.undefined(),()=>libraryIndex!.pause())
+    handle('library-index:refresh',z.undefined(),()=>libraryIndex!.refresh(true))
     const experienceChanged=()=>{localWatcher?.refresh();for(const w of [window,miniWindow])if(w&&!w.isDestroyed())w.webContents.send('experience:state',experienceSchema.parse(store.get('experience')??{}))}
     registerExperience(handle,store,player,downloads,local,localIndex,provider,()=>window!,()=>daily.inbox(),experienceChanged,async()=>{
       undo.clear();resetting=true;try{podcastAutomation?.stop();await player.command({action:'stop'});await player.edit({action:'clear'});const result=await downloads.batch(downloads.snapshot().entries.map(e=>e.id),'remove');if(result.failed.length)throw Error('Some downloads are in use. Close other players and try again.');localWatcher?.stop();windowsMedia?.stop();discord.stop();await downloads.stop();await player.shutdown();await session.defaultSession.clearCache();await session.defaultSession.clearStorageData();store.resetData('all');setTimeout(()=>{app.relaunch();app.exit(0)},150)}catch(e){resetting=false;throw e}
-    },undo,downtify.provider)
+    },undo,downtify.provider,()=>libraryIndex?.clear(),scope=>indexedRecommendations(libraryIndex!,store,scope))
     registerPodcastDiscovery(handle,store,provider,()=>window!)
     registerMixes(handle,store,local,localIndex,provider)
     registerPersonal(handle,store,player,local,downloads,provider,()=>window!,()=>{for(const w of [window,miniWindow])if(w&&!w.isDestroyed())w.webContents.send('personal:changed')})
@@ -322,6 +337,6 @@ else {
   app.on('before-quit', event => {
     if (quitting || !player) return
     event.preventDefault(); quitting = true; windowsMedia?.stop();podcastAutomation?.stop();localWatcher?.stop(); discord?.stop(); globalShortcut.unregisterAll(); tray?.destroy(); tray = undefined
-    void Promise.allSettled([player.shutdown(),downloads.stop(),jellyfin?.shutdown()]).finally(() => { store.close(); app.quit() })
+    void Promise.allSettled([player.shutdown(),downloads.stop(),jellyfin?.shutdown()]).finally(() => { libraryIndex?.close(); store.close(); app.quit() })
   })
 }

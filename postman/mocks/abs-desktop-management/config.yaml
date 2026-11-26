@@ -1,0 +1,10 @@
+version: 1
+name: Audiobookshelf Desktop Management Fixture
+slug: abs-desktop-management
+protocol: http
+port: 18564
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

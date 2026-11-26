@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const jfId = z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)
 export const jfRef = z.object({ serverId: jfId, itemId: jfId }).strict()
-export const jfBrowse = z.object({ serverId: jfId, libraryId: jfId, parentId: jfId.optional(), kind: z.enum(['music','movies','tvshows']), view: z.enum(['all','continue','favorites','songs','artists','playlists']).default('all'), search: z.string().max(200).default(''), page: z.number().int().min(0).max(100000).default(0), sort: z.enum(['SortName','DateCreated','PremiereDate','Album,ParentIndexNumber,IndexNumber','IndexNumber']).default('SortName'), descending: z.boolean().default(false) }).strict()
+export const jfBrowse = z.object({ serverId: jfId, libraryId: jfId, parentId: jfId.optional(), kind: z.enum(['music','movies','tvshows']), view: z.enum(['all','continue','favorites','songs','artists','playlists','episodes']).default('all'), search: z.string().max(200).default(''), page: z.number().int().min(0).max(100000).default(0), sort: z.enum(['SortName','DateCreated','PremiereDate','Album,ParentIndexNumber,IndexNumber','IndexNumber']).default('SortName'), descending: z.boolean().default(false) }).strict()
 export type JfBrowse = z.infer<typeof jfBrowse>
 export type JfRef = z.infer<typeof jfRef>
 export interface JfConnection { id: string; name: string; url: string; username: string; userId: string; version: string }

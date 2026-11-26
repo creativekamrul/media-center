@@ -1,0 +1,10 @@
+version: 1
+name: Navidrome Desktop Tools Fixture
+slug: navidrome-desktop-tools
+protocol: http
+port: 18562
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

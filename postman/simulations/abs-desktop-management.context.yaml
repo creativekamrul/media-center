@@ -1,0 +1,15 @@
+purpose:
+  stands_in_for: Audiobookshelf 2.35.1 book-only metadata, chapter and cover editing
+  unblocks: Real desktop HTTP headers, typed media validation, stale edits and uncertain-write checks
+assumptions:
+  - id: pinned-controller
+    status: source-verified
+    source: https://github.com/advplyr/audiobookshelf/blob/v2.35.1/server/controllers/LibraryItemController.js
+    claim: PATCH media accepts metadata; POST chapters accepts whole-book markers; POST cover accepts multipart cover. Update/upload permission is enforced server-side.
+    updated_at: '2026-11-26'
+  - id: race-window
+    status: limitation
+    claim: The upstream API has no conditional revision write for these operations. Fresh-read checks reject observed conflicts but cannot make cross-request edits atomic. Uncertain writes are not retried.
+  - id: live-personal-server
+    status: not-run
+    claim: No management mutation was performed against personal servers.

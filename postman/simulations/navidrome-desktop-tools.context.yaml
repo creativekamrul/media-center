@@ -1,0 +1,15 @@
+purpose:
+  stands_in_for: Navidrome 0.60.3 metadata, album ratings and radio management
+  unblocks: Desktop real-HTTP POST serialization, stale revision rejection, private radio URLs and uncertain-write non-retry
+assumptions:
+  - id: pinned-provider-source
+    status: source-verified
+    claim: ArtistInfo2 carries biography/similarArtist; setRating resolves album entities; radio CRUD uses name/streamUrl/homepageUrl/id
+    source: https://github.com/navidrome/navidrome/tree/v0.60.3/server/subsonic
+    updated_at: '2026-11-26'
+  - id: discovery-coverage
+    status: limited
+    claim: Orbit returned no relevant provider contracts; Postman 1.73 lacks status, so authenticated owner/context discovery was skipped. This local mock is based on pinned primary source.
+  - id: real-server-mutations
+    status: not-run
+    claim: No management mutation is run against personal servers. Server administrator permissions and external artist metadata availability remain deployment-specific.
