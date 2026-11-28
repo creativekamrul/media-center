@@ -2,7 +2,7 @@
 
 ## 2.6.0-beta.1
 
-Local desktop expansion preview; the broader expansion is not complete.
+Desktop expansion prerelease; the broader expansion is not complete.
 
 - Add a separate persistent SQLite metadata index with atomic source generations, account isolation, background refresh/pause, previous-snapshot preservation and restart reuse. No settings, credentials, progress or original-media cache migration is performed.
 - Paginate central search, artist releases/tracks and creator book lists in the database. Reject mixed-generation pagination. Author/narrator scans no longer stop after ten pages; creator search replies contain a bounded first book page.

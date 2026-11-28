@@ -29,3 +29,7 @@ Hardware-specific transitions and bit-perfect output require real-device verific
 - No GitHub publication or installation is performed. Broader expansion remains unfinished in the rows above. Code signing is optional and no certificate/service was purchased or enrolled.
 
 Known preview limits: cached audiobook manifests retain their existing chapter metadata until refreshed; server edits do not rewrite or remove cached original files. Dedicated source pages retain their existing queue/paging safety limits. Only the implemented scope above is accepted; queued parity work is not implied complete.
+
+## Prerelease publication — 2026-11-29
+
+The user requested publication of the tested update. Publish the existing 2.6.0-beta.1 scope as a GitHub prerelease; the unfinished work above remains pending. The stable updater excludes prereleases, so the beta is a manual installer download and 2.5.0 remains stable. No personal profile or mobile installation is changed by publication.
