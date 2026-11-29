@@ -21,3 +21,5 @@
 .jf-menu-heading{padding-bottom:12px;border-bottom:1px solid var(--line)}
 
 .jf-chapter-markers{position:absolute;inset:0 7px;pointer-events:none}.jf-chapter-markers i{position:absolute;top:calc(50% - 2.5px);height:5px;width:2px;background:var(--panel)}.jf-dock .jf-time-mode{font:inherit;font-variant-numeric:tabular-nums;color:var(--muted);background:transparent;border:0;padding:4px;min-height:28px;white-space:nowrap}
+
+.jf-playlist-results,.jf-playlist-items{max-height:35vh;overflow:auto;margin-block:12px;overscroll-behavior:contain}.jf-playlist-items .unified-result>div,.jf-playlist-results .unified-result>div{flex:1;min-width:0}.jf-playlist-items small,.jf-playlist-results small{display:block;color:var(--muted)}

@@ -1,4 +1,7 @@
 import type {VideoHost} from './video-host'
+import { createHash } from 'node:crypto'
+import { JellyfinPlaylists } from './jellyfin-playlists'
+import { jfPlaylistCreate, jfPlaylistSave } from '../shared/jellyfin-playlists'
 import { randomUUID, randomInt } from 'node:crypto'
 import { z } from 'zod'
 import { jfBrowse, jfCommand, jfId, jfRef, type JfConnection } from '../shared/jellyfin'
@@ -11,6 +14,13 @@ export function registerJellyfin(handle:Handle,store:Store,pauseOther:()=>Promis
  const connections=()=>store.get<JfConnection[]>('jellyfin:connections')??[]
  const provider=(id:string)=>{const c=connections().find(c=>c.id===id);if(!c)throw Error('Jellyfin connection was removed.');const token=store.secret(`jellyfin:${id}`);if(!token)throw Error('Reconnect to Jellyfin in Settings.');return new Jellyfin(c,token,store.get<string>('deviceId')!)}
  const player=new JellyfinPlayer(store,provider,pauseOther,undefined,video,isPrivate)
+ const playlists=new JellyfinPlaylists(provider,id=>{
+  const c=connections().find(c=>c.id===id);if(!c)throw Error('Jellyfin connection was removed.')
+  return createHash('sha256').update(JSON.stringify([c,store.get(`secret:jellyfin:${id}`)])).digest('hex')
+ })
+ handle('jellyfin:playlist-review',jfRef,i=>playlists.review(i))
+ handle('jellyfin:playlist-save',jfPlaylistSave,i=>playlists.save(i))
+ handle('jellyfin:playlist-create',jfPlaylistCreate,i=>playlists.create(i))
  handle('jellyfin:pointer-active',z.undefined(),()=>video?.pointerActive()??false)
  handle('jellyfin:video-bounds',z.object({x:z.number().finite().min(0).max(32768),y:z.number().finite().min(0).max(32768),width:z.number().finite().min(0).max(32768),height:z.number().finite().min(0).max(32768),visible:z.boolean(),occlusions:z.array(z.object({x:z.number().finite().min(0).max(32768),y:z.number().finite().min(0).max(32768),width:z.number().finite().min(0).max(32768),height:z.number().finite().min(0).max(32768)}).strict()).max(8).optional()}).strict(),bounds=>{video?.update(bounds);if(!bounds.visible){video?.fullscreen(false);player.setFullscreen(false)}})
  handle('jellyfin:connections',z.undefined(),connections)

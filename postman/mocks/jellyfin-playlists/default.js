@@ -5,8 +5,8 @@ const meta=id=>({Id:id,Type:'Playlist',Name:lists[id].name,MediaType:'Audio',Dat
 http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://fixture'),path=url.pathname;let body={};if(req.body!==undefined&&req.body!==null)body=typeof req.body==='string'?JSON.parse(req.body||'{}'):req.body;else{let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1000000)throw Error('Fixture body too large');}body=raw?JSON.parse(raw):{};}const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(data===undefined?'':JSON.stringify(data));};
 if(path==='/__state')return send(200,{events,revision,lists,canEdit,mode});if(path==='/__control'){if(body.mode!==undefined)mode=body.mode;if(body.canEdit!==undefined)canEdit=body.canEdit===true;if(body.change){lists[editable].name='Changed on server';revision++;}return send(200,{ok:true});}
 if(path==='/System/Info/Public')return send(200,{Version:'10.11.11'});
-if(path==='/Users/AuthenticateByName'&&req.method==='POST'){if(body.Username!=='fixture-user'||body.Pw!=='fixture-password')return send(401,{});return send(200,{AccessToken:'fixture-jf-token',User:{Id:user}});}
-if(!String(req.headers.authorization||'').includes('fixture-jf-token'))return send(401,{});
+if(path==='/Users/AuthenticateByName'&&req.method==='POST'){if(body.Username!=='fixture-user'||body.Pw!=='fixture-password')return send(401,{});return send(200,{AccessToken:'fixture-jf-token',User:{Id:user,Name:'fixture-user'}});}
+if(!String(req.headers.authorization||req.headers['x-emby-authorization']||'').includes('fixture-jf-token'))return send(401,{});
 events.push({method:req.method,path,query:Object.fromEntries(url.searchParams),body:req.method==='POST'?body:undefined});events=events.slice(-1000);
 if(path==='/Users/Me')return send(200,{Id:user,Name:'fixture-user'});
 if(path===`/Users/${user}/Views`)return send(200,{Items:[{Id:folder,Type:'CollectionFolder',Name:'MC Playlist Music',CollectionType:'music'}],TotalRecordCount:1});

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0-beta.2
+
+Local desktop completion checkpoint; stable 2.6.0 is not ready yet.
+
+- Add explicit device/server offline-position choices for Audiobookshelf books and individual podcast episodes. Reviews expire, bind to the account and complete progress snapshots, reject playback changes, serialize decisions, consume uncertain-write tokens and preserve ten previous local checkpoints per target. Listening-time deltas are never replayed.
+- Identify cached spoken items whose positions need review, with a dedicated filter and read-only refresh on reconnect/resume. Server position selection performs no remote mutation. Download files, connection records and settings are not migrated or reset.
+- Add Jellyfin 10.11 music playlist creation, rename, add/remove and reorder. New playlists are private; existing sharing fields are omitted from updates. Fresh account/permission/state checks reject observed conflicts, and failed writes require reloading. Existing repeats survive name-only edits; replacements that would silently remove repeats are refused.
+- Bound playlist editor rows, fit the dialog above the player and retain keyboard focus trapping. Correct the full desktop test selector to distinguish Explore from the global search dialog.
+- Broader desktop scope remains tracked in docs/DESKTOP-EXPANSION-PLAN.md. No stable publication or mobile changes are included.
+
 ## 2.6.0-beta.1
 
 Desktop expansion prerelease; the broader expansion is not complete.

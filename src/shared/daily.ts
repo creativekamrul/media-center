@@ -5,8 +5,9 @@ export const defaultDailySettings: DailySettings = { downloadLimitGB: 20, smartR
 export interface SavedQueue { id: string; name: string; items: QueueItem[]; index: number; position: number; updatedAt: number }
 export interface ListeningNote { id: string; item: QueueItem; position: number; title: string; text: string; updatedAt: number }
 export interface SmartPlaylist { id: string; name: string; serverId: string; libraryId: string; favorite: boolean; minRating: number; genre: string; artist: string; neverPlayed: boolean; minYear: number; maxYear: number; order: 'title' | 'artist' | 'random'; limit: number }
-export interface DownloadEntry { id: string; item: QueueItem; status: 'queued' | 'downloading' | 'paused' | 'ready' | 'error'; bytes: number; total: number; error?: string; createdAt: number; duration: number; chapters: Chapter[] }
+export interface DownloadEntry { id: string; item: QueueItem; status: 'queued' | 'downloading' | 'paused' | 'ready' | 'error'; bytes: number; total: number; error?: string; createdAt: number; duration: number; chapters: Chapter[]; pendingProgress?: boolean }
 export interface DownloadState { entries: DownloadEntry[]; limitBytes: number; usedBytes: number }
+export interface OfflineProgressPreview { token: string; localPosition: number; localUpdatedAt: number; serverPosition: number; serverUpdatedAt?: number; serverFinished: boolean }
 export interface InboxEpisode { libraryId?:string; episode: PodcastEpisode; showTitle: string; item: QueueItem }
 export interface InboxPage { items: InboxEpisode[]; total: number; page: number; updatedAt: number; warnings: string[] }
 export interface HomeMix {id:string;title:string;subtitle:string;items:QueueItem[]}
@@ -32,8 +33,9 @@ export interface DailyAPI {
   downloadAdd(items: QueueItem[]): Promise<void>
   downloadAction(input: { id: string; action: 'pause' | 'retry' | 'remove' }): Promise<void>
   downloadBatch(input: { ids: string[]; action: 'pause' | 'retry' | 'remove' }): Promise<{ completed: number; failed: string[] }>
-  offlineProgressPreview(id: string): Promise<{ token: string; localPosition: number; serverPosition: number; serverUpdatedAt?: number }>
+  offlineProgressPreview(id: string): Promise<OfflineProgressPreview>
   offlineProgressSync(token: string): Promise<void>
+  offlineProgressUseServer(token: string): Promise<void>
   onDownloads(listener: (state: DownloadState) => void): () => void
   savedQueues(): Promise<SavedQueue[]>
   saveQueue(input: { id?: string; name: string }): Promise<SavedQueue>

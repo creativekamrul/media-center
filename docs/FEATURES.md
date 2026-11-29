@@ -92,13 +92,13 @@ The inbox indexes up to 100,000 episodes and displays refresh warnings rather th
 
 - Automatic offline reconciliation, broader reconnect/session recovery and token refresh. Resumable downloads and scoped podcast retention are implemented; full server-side retention management remains incomplete. Offline checkpoints require a preview and explicit position sync.
 
-- Native Navidrome smart-playlist rule editor, server music-folder tree, advanced native filters, artist biographies/similar artists, album ratings, server-side playlist artwork uploads, Navidrome M3U/XSPF interoperability and radio management. Local M3U import/export and device-local playlist covers are implemented.
+- Native Navidrome smart-playlist rule editor, server music-folder tree, advanced native filters, server-side playlist artwork uploads and Navidrome M3U/XSPF interoperability. Artist information, album ratings and radio management are implemented in beta.1. Local M3U import/export and device-local playlist covers are implemented.
 
 - Dedicated ABS author/collection management, server-side series editing, all personalized shelves/statistics, and complete podcast download/retention management parity.
 
-- ABS metadata matching/editing, chapter/cover editors, supplementary files and ebook/PDF reading; library/user/server administration, scans, backups, logs, permissions and sharing.
+- ABS metadata matching, supplementary files and ebook/PDF reading (basic book metadata/chapter/cover editing is implemented in beta.1); library/user/server administration, scans, backups, logs, permissions and sharing.
 
-- Complete accessibility audit, localization, code signing, macOS/Linux testing and packaging.
+- Complete accessibility audit and localization. Trusted Windows signing remains optional; macOS/Linux testing and packaging are outside the current Windows-first stable scope.
 
 MPV is user-supplied. Hardware bit-perfect output and production server compatibility need testing on the actual device/server combination.
 
@@ -641,7 +641,7 @@ Android cached-video progress review (2026-11-10): explicit Jellyfin source-vers
 
 ## Desktop 2.6.0-beta.1 — expansion in progress (2026-11-26)
 
-This is a local preview, not completed parity or a published release. The full approved scope and outstanding work are tracked in [the desktop expansion plan](DESKTOP-EXPANSION-PLAN.md).
+Beta.1 was published as a prerelease on November 29; it is not completed parity. The full approved scope and outstanding work are tracked in [the desktop expansion plan](DESKTOP-EXPANSION-PLAN.md).
 
 - Persistent metadata lives in a separate `library-index.sqlite` in the app profile. Per-source staging generations become visible only after a complete successful scan; interrupted/failed scans preserve the old generation. Account configuration/encrypted-credential revision changes hide old results immediately; no password-derived digest is persisted in the metadata database. Removed sources are excluded from queries. Metadata clearing cancels staging and clears only this rebuildable index, not downloaded media.
 - SQLite token-prefix search is portable across Node/Electron without FTS extensions. Results, artist releases and creator books are paginated. Query/source filters run in SQL; a changed snapshot rejects continuation instead of silently skipping rows. Search emits up to 100 results per call, creator search includes 24 initial books, and subsequent book requests are bounded. Index refreshes are checked on use with a one-hour freshness interval and explicit refresh/pause controls. Failing sources require explicit retry; a changed account can retry independently.
@@ -650,3 +650,10 @@ This is a local preview, not completed parity or a published release. The full a
 - Navidrome 0.60.3 biographies/similar artists, album ratings and radio CRUD use pinned Subsonic contracts. Radio stream addresses remain in main; editing can retain the existing address without exposing it. Observed stale edits are rejected; server permission failures and uncertain writes are surfaced without automatic mutation retries.
 - Audiobookshelf 2.35.1 book metadata/chapter/cover controls are native-reviewed server operations. Podcast shows are explicitly rejected by book editing. Chapters are whole-book seconds, independent of physical files. Cover files use the native picker with PNG/JPEG/size/dimension validation. Metadata and chapter edits are saved separately with a fresh revision check; unsupported conditional writes mean cross-client changes cannot be made atomic. Uncertain writes require reloading/reviewing. No personal server management writes were run during acceptance.
 - Remaining scope is not closed by this checkpoint: automatic offline reconciliation/session recovery; advanced Navidrome filters/smart-playlist editing/interoperability; dedicated ABS author/collection administration, matching, supplementary reading and complete retention; Jellyfin offline/playlist/trickplay; full accessibility/localization review. Signing is optional per the user's clarification.
+
+
+## Desktop 2.6.0-beta.2 — local completion checkpoint
+
+- Offline Audiobookshelf progress review offers device/server position choices, account and full snapshot guards, playback-change checks, single-use expiring reviews and a ten-checkpoint local archive. Server choice makes no remote write; uncertain device writes keep local pending work. Pending-position filtering and reconnect refresh are available on the offline collection page.
+- Jellyfin 10.11+ music playlists can be created privately and edited with name, add/remove and order controls. Current sharing is preserved, observed conflicts and permission changes are rejected, and failed writes require reload. Existing repeated songs survive name-only changes; replacement edits with repeated IDs are refused to avoid the upstream API silently dropping occurrences. The editor is bounded to 1,000 tracks and initially renders 60.
+- Broader expansion remains incomplete: see the current status and release blockers in [the desktop plan](DESKTOP-EXPANSION-PLAN.md). No stable publication, personal-profile migration or mobile change is implied.

@@ -8,3 +8,11 @@ assumptions:
     verification: Pure payload/revision tests cover omission, permission and duplicates; emulator acceptance pending
     source: https://github.com/jellyfin/jellyfin/tree/v10.11.11
     updated_at: '2026-11-10'
+
+  - id: desktop-client-review-and-write
+    status: supported
+    claim: The desktop client preserves sharing fields and avoids replaying uncertain playlist mutations.
+    reason: A real Electron preload and main process used the source-derived HTTP simulation. This demonstrates client behavior, not atomicity on a production server.
+    verification: Desktop smoke checks passed private creation, rename and reorder, stale and permission rejection without writes, one post-apply failure without retry, editor save and 1024/1600px layout checks. Source-derived 10.11.11 responses were used; no personal server was changed.
+    source: scripts/jellyfin-playlists-smoke.cjs; src/main/jellyfin-playlists.ts; https://github.com/jellyfin/jellyfin/blob/v10.11.11/Jellyfin.Api/Controllers/PlaylistsController.cs
+    updated_at: '2026-11-29'

@@ -26,7 +26,7 @@ export const jfCommand = z.discriminatedUnion('action',[
  z.object({action:z.enum(['audio','subtitle']),value:z.number().int().min(-1).max(10000)}).strict()
 ])
 export type JfCommand = z.infer<typeof jfCommand>
-export interface JellyfinAPI {
+export interface JellyfinAPI extends importJfPlaylistAPI {
  jfPointerActive():Promise<boolean>
  jfVideoBounds(input:{x:number;y:number;width:number;height:number;visible:boolean;occlusions?:{x:number;y:number;width:number;height:number}[]}):Promise<void>
  jfConnections():Promise<JfConnection[]>
@@ -46,3 +46,4 @@ export interface JellyfinAPI {
  jfCommand(input:JfCommand):Promise<void>
  onJfPlayback(listener:(state:JfState)=>void):()=>void
 }
+import type { JfPlaylistAPI as importJfPlaylistAPI } from './jellyfin-playlists'

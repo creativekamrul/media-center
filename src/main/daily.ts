@@ -1,3 +1,4 @@
+import { OfflineProgress } from './offline-progress'
 import {inPodcastLibrary} from '../shared/daily'
 import type {UndoJournal} from './undo'
 import {personalExtraSchema,exportExtra,restoreExtra} from './personal-backup'
@@ -37,7 +38,7 @@ export function registerDaily(handle: Handle, store: Store, player: Player, down
   const remove = (key: string, id: string) => store.set(key, get<{id:string}>(key).filter(x => x.id !== id))
   handle('daily:get', z.undefined(), () => ({ ...defaultDailySettings, ...store.get('dailySettings') as object }))
   handle('daily:save', dailySchema, i => store.set('dailySettings', i))
-  handle('downloads:list', z.undefined(), () => downloads.snapshot())
+  handle('downloads:list', z.undefined(), () => downloads.reviewSnapshot())
   handle('downloads:batch', z.object({ ids: z.array(z.string().uuid()).min(1).max(1000), action: z.enum(['pause','retry','remove']) }).strict(), async i => {
     const current = player.state.queue[player.state.queueIndex]
     if (i.action === 'remove' && current && player.state.status !== 'idle' && downloads.snapshot().entries.some(e => i.ids.includes(e.id) && progressKey(e.item.target) === progressKey(current.target))) throw new Error('Stop playback before removing the selected download that is playing.')
@@ -49,21 +50,35 @@ export function registerDaily(handle: Handle, store: Store, player: Player, down
     if (i.action === 'remove' && entry && current && progressKey(current.target) === progressKey(entry.item.target) && player.state.status !== 'idle') throw new Error('Stop playback before removing this download.')
     await downloads.action(i.id, i.action)
   })
-  let progressPreview: {token:string;target:z.infer<typeof spokenTarget>;position:number;duration:number;serverPosition:number;serverUpdatedAt?:number;localUpdatedAt:number;expires:number}|undefined
-  const remoteProgress=async(target:z.infer<typeof spokenTarget>)=>{const p=provider(target.serverId);if(!(p instanceof Audiobookshelf))throw new Error('Choose spoken audio.');const map=await p.progressMap();return {provider:p,progress:map.get(JSON.stringify([target.kind==='audiobook'?target.bookId:target.showId,target.kind==='podcast-episode'?target.episodeId:null]))}}
-  handle('offline:preview',id,async id=>{
-    const entry=downloads.snapshot().entries.find(e=>e.id===id);if(!entry)throw new Error('Download was removed.');const target=spokenTarget.parse(entry.item.target),current=player.state.queue[player.state.queueIndex]
-    if(current&&progressKey(current.target)===progressKey(target))await player.command({action:'stop'})
-    const local=store.get<{position:number;duration:number;updatedAt:number}>(`offlineResume:${progressKey(target)}`);if(!local)throw new Error('No offline listening position is saved yet.')
-    const {progress}=await remoteProgress(target),token=randomUUID();progressPreview={token,target,position:local.position,duration:local.duration,serverPosition:progress?.position??0,serverUpdatedAt:progress?.updatedAt,localUpdatedAt:local.updatedAt,expires:Date.now()+120000};return {token,localPosition:local.position,serverPosition:progress?.position??0,serverUpdatedAt:progress?.updatedAt}
+  const offlineProgress = new OfflineProgress(store, {
+    revision: serverId => store.connectionRevision(serverId),
+    remote: async target => {
+      const p = provider(target.serverId)
+      if (!(p instanceof Audiobookshelf)) throw Error('Choose Audiobookshelf spoken audio.')
+      return (await p.progressMap()).get(JSON.stringify([target.kind === 'audiobook' ? target.bookId : target.showId, target.kind === 'podcast-episode' ? target.episodeId : null]))
+    },
+    write: async (target, position, duration) => {
+      const p = provider(target.serverId)
+      if (!(p instanceof Audiobookshelf)) throw Error('Choose Audiobookshelf spoken audio.')
+      await p.saveCheckpoint(target, position, duration)
+    },
+    stop: async target => {
+      const current = player.state.queue[player.state.queueIndex]
+      if (current && progressKey(current.target) === progressKey(target) && player.state.status !== 'idle') await player.command({action:'stop'})
+    },
+    active: target => {
+      const current = player.state.queue[player.state.queueIndex]
+      return !!current && progressKey(current.target) === progressKey(target) && player.state.status !== 'idle'
+    },
+    acknowledged: target => { player.acknowledgeOffline(target); store.cacheClear() },
   })
-  handle('offline:sync',id,async token=>{
-    const preview=progressPreview;if(!preview||preview.token!==token||preview.expires<Date.now())throw new Error('Preview the server position again before syncing.')
-    const {provider:p,progress}=await remoteProgress(preview.target)
-    if((progress?.position??0)!==preview.serverPosition||progress?.updatedAt!==preview.serverUpdatedAt)throw new Error('Server progress changed since the preview. Preview again before replacing it.')
-    const local=store.get<{updatedAt:number}>(`offlineResume:${progressKey(preview.target)}`);if(local?.updatedAt!==preview.localUpdatedAt)throw new Error('Offline progress changed since the preview. Preview again before syncing.');
-    progressPreview=undefined;await p.saveCheckpoint(preview.target,preview.position,preview.duration);store.set(`offlineResume:${progressKey(preview.target)}`,{position:preview.position,duration:preview.duration,updatedAt:Date.now(),syncPending:false});player.acknowledgeOffline(preview.target);store.cacheClear()
+  handle('offline:preview', id, async id => {
+    const entry = downloads.snapshot().entries.find(e => e.id === id)
+    if (!entry) throw Error('Download was removed.')
+    return offlineProgress.preview(spokenTarget.parse(entry.item.target))
   })
+  handle('offline:sync', id, token => offlineProgress.choose(token, 'device'))
+  handle('offline:use-server', id, token => offlineProgress.choose(token, 'server'))
   handle('saved-queues:list', z.undefined(), () => get<SavedQueue>('savedQueues'))
   handle('saved-queues:save', z.object({ id: id.optional(), name }).strict(), i => { if (!player.state.queue.length) throw new Error('Add items to the play queue first.'); return put('savedQueues', { id: i.id ?? randomUUID(), name: i.name, items: structuredClone(player.state.queue), index: player.state.queueIndex, position: player.state.position, updatedAt: Date.now() },100) })
   handle('saved-queues:load', z.object({ id, play: z.boolean() }).strict(), async i => { const q = get<SavedQueue>('savedQueues').find(q => q.id === i.id); if (!q) throw new Error('Saved queue was removed.'); if (i.play) await player.play(q.items,q.index,q.position); else await player.restoreQueue(q.items,q.index) })

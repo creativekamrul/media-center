@@ -62,6 +62,13 @@ export class Downloads extends EventEmitter {
   }
   private publicEntry({ files: _files, cover: _cover, partial:_partial,manifest:_manifest,validators:_validators, ...entry }: RecordEntry): DownloadEntry { return entry }
   snapshot(): DownloadState { return { entries: this.entries.map(e => this.publicEntry(e)), usedBytes: this.entries.reduce((n,e) => n+e.bytes,0), limitBytes: (this.store.get<DailySettings>('dailySettings')?.downloadLimitGB ?? defaultDailySettings.downloadLimitGB) * 1024 ** 3 } }
+  reviewSnapshot(): DownloadState {
+    const state=this.snapshot()
+    state.entries=state.entries.map(entry=>({...entry,pendingProgress:
+      (entry.item.target.kind==='audiobook'||entry.item.target.kind==='podcast-episode')&&
+      !!this.store.get<{syncPending?:boolean}>(`offlineResume:${progressKey(entry.item.target)}`)?.syncPending}))
+    return state
+  }
   private persist() { this.store.set('downloads', this.entries); this.emit('state', this.snapshot()) }
   async add(items: QueueItem[]) {
     for (const item of items) {

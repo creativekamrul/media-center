@@ -8,9 +8,19 @@ import {Downloads} from '../src/main/downloads'
 import {Audiobookshelf} from '../src/main/providers/audiobookshelf'
 import {Store} from '../src/main/store'
 import type {QueueItem} from '../src/shared/types'
+import {progressKey} from '../src/shared/timeline'
 
 afterEach(()=>vi.restoreAllMocks())
 describe('download controls',()=>{
+  it('lists pending positions separately for books and exact episodes without reading media or contacting servers',async()=>{
+    const store=new Store(':memory:')
+    const items:QueueItem[]=[{target:{kind:'audiobook',serverId:'s',bookId:'same'},title:'Book',subtitle:''},{target:{kind:'podcast-episode',serverId:'s',showId:'same',episodeId:'one'},title:'One',subtitle:''},{target:{kind:'podcast-episode',serverId:'s',showId:'same',episodeId:'two'},title:'Two',subtitle:''}]
+    store.set('downloads',items.map(item=>({id:randomUUID(),item,status:'ready',bytes:2,total:2,createdAt:0,duration:10,chapters:[],files:[]})))
+    for(const item of items.slice(0,2))store.set(`offlineResume:${progressKey(item.target)}`,{position:3,syncPending:true})
+    const provider=vi.fn(()=>{throw Error('No server calls expected')}),downloads=new Downloads('unused',store,provider)
+    try{expect(downloads.reviewSnapshot().entries.map(e=>e.pendingProgress)).toEqual([true,true,false]);expect(downloads.snapshot().entries.every(e=>e.pendingProgress===undefined)).toBe(true);expect(provider).not.toHaveBeenCalled()}
+    finally{await downloads.stop();store.close()}
+  })
   it('refuses removal when an individual download redirects outside the canonical storage root',async()=>{
     const container=await mkdtemp(join(tmpdir(),'media-download-boundary-')),root=join(container,'storage'),outside=join(container,'outside'),id=randomUUID(),store=new Store(':memory:')
     await mkdir(root);await mkdir(outside);await writeFile(join(outside,'keep.txt'),'keep')
