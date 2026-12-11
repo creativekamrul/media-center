@@ -4,7 +4,7 @@ The target is a full desktop replacement for Feishin and Audiobookshelf's web cl
 
 ## Available
 
-Desktop 2.6.0-beta.3 additionally follows the pinned Downtify 3.15.0 discovery resolver contract, including primary-artist matching, duration checks and a cancellable cold-stream loading deadline. Music, local albums, Downtify, Jellyfin music, artist discographies and Explore offer cover Play actions. The top breadcrumb carries provider/library/media hierarchy; no server, settings or media-cache migration is involved. This does not complete the broader desktop parity backlog.
+Stable desktop 2.7.0 includes the tested preview changes and follows the pinned Downtify 3.15.0 discovery resolver contract, including primary-artist matching, duration checks and a cancellable cold-stream loading deadline. Music, local albums, Downtify, Jellyfin music, artist discographies and Explore offer cover Play actions. The top breadcrumb carries provider/library/media hierarchy; no server, settings or media-cache migration is involved. This does not complete the broader desktop parity backlog.
 
 | Area | Working behavior |
 

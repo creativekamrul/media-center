@@ -465,3 +465,12 @@ This installer supersedes the earlier 1.2.0 local build recorded above.
 
 - Final packaged application checks also passed: Downtify 3.15 delayed native streaming, cancellation and 1024/1440px Listening Room layouts; Downtify 3.13 feature compatibility; and Jellyfin authentication, all media libraries, native audio/video, seeking, subtitles, fullscreen, resume and next episode. Jellyfin recorded zero renderer errors.
 - Local NSIS installer: `release/Media-Center-2.6.0-beta.3-win-x64.exe` (166,271,591 bytes). SHA-256: `29d39b300370e4c8e4f9ba86040461d7f6735e5397521b78a4678da2fe83ea19`. Package/lockfile/changelog release validation passed. No tag, push, publication or installation was performed.
+
+
+## 2026-12-11 — Stable desktop 2.7.0
+
+- Promote the implemented 2.6 preview scope to stable 2.7.0 at the user's explicit request. The normal stable updater intentionally excludes prereleases; its policy remains unchanged.
+- All 417 tests across 61 files and the real NSIS updater integrity checks passed. Downloads and installation remain explicit. Production typechecking/build and local Windows installer packaging passed.
+- The packaged application reports `currentVersion: 2.7.0`, displays the correct four release highlights and passes the native Downtify 3.15 delayed-stream, cancellation, album Play and breadcrumb checks in an isolated fictional profile. The underlying media implementation is unchanged from the validated beta.3 base.
+- Local installer: `release/Media-Center-2.7.0-win-x64.exe` (166,272,844 bytes), SHA-256 `966f980bc368f15b490b05a1f11c05021164c7c5c2e4402796b93ae4c32395ba`.
+- Publication must mark this release stable/latest and expose matching updater metadata. After publication, verify discovery using the existing 2.5.0 executable with a separate empty test profile; never request a download or installation on the personal profile. No server, settings, cache or progress migration is included.

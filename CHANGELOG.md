@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.7.0
+
+Stable desktop release of the implemented and tested 2.6 preview changes. Available through the normal stable updater, including installations on 2.5.0.
+
+- Fix Downtify 3.15 discovery playback, duration-compatible matching and cold-stream loading. Pending stream loads can be stopped without a playback error.
+- Consolidate the top breadcrumb, remove duplicate Downtify navigation/headings and add album-cover Play actions throughout music browsing.
+- Include persistent library indexing, paginated Explore search, artist/creator browsing and indexed recommendations from the preview series.
+- Include reviewed Audiobookshelf offline-position choices and Jellyfin music playlist editing, plus the previously tested artist information, album ratings, radio and book editing tools.
+- Preserve existing application identity, server records, settings, original cached files and progress. No profile reset, cache cleanup or data migration is performed. Mobile is unchanged.
+- Remaining feature-parity work stays documented in docs/FEATURES.md and docs/DESKTOP-EXPANSION-PLAN.md; stable publication does not mark that roadmap complete.
+
 ## 2.6.0-beta.3
 
 Local desktop compatibility and navigation checkpoint; not a stable publication.

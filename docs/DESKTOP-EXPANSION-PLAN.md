@@ -62,3 +62,10 @@ Hardware transitions and bit-perfect claims retain their real-device verificatio
 - Packaged Jellyfin native audio/video, seek/drag/keyboard, subtitles, fullscreen, progress and next-episode regression passes. Updater integrity passes without installation.
 - Local installer: `K:\media-center\release\Media-Center-2.6.0-beta.2-win-x64.exe`. No personal profile was opened or migrated; no personal server management mutation or GitHub publication occurred.
 - These checks accept this checkpoint only. The five unfinished workstreams above still prevent claiming the full requested stable scope is complete.
+
+
+## Stable publication scope — 2026-12-11, 2.7.0
+
+The user explicitly requested a full stable 2.7.0 release because stable 2.5.0 correctly excludes the 2.6 prereleases. Publish the implemented, tested preview scope on the stable channel. The unfinished parity items above remain roadmap work; their earlier blocking statements applied to completion of the entire approved expansion, not to this newly authorized stable release of the working subset.
+
+Keep the existing app identity, server records, settings, progress keys and original-media cache. No reset or migration is part of this promotion. Validate the normal stable updater after publication without downloading or installing over the personal profile. Mobile is unchanged.
