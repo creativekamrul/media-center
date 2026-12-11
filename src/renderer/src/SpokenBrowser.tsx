@@ -1,3 +1,4 @@
+import {usePageTrail} from './AppBreadcrumb'
 import {BookServerEditor} from './BookServerEditor'
 import {useBrowseState} from './useBrowseState'
 import {useLibrarySelection} from './useLibrarySelection'
@@ -35,6 +36,11 @@ export function SpokenBrowser({ libraries, player, error, revision }: { librarie
     return () => { live = false }
   }, [library?.id, library?.serverId, page, query, sort, descending, status, refresh, revision])
   async function open(item: LibraryItem) { const ticket = ++request.current; setBusy(true); try { const d = await api.detail({ serverId: item.serverId, itemId: item.id }); if (ticket === request.current && d.kind !== 'album') setDetail(d.item) } catch (e) { if (ticket === request.current) error(message(e)) } finally { if (ticket === request.current) setBusy(false) } }
+  usePageTrail(library?.kind==='podcasts'?'podcasts':'audiobooks',[
+    {label:library?.kind==='podcasts'?'Podcasts':'Audiobooks',run:()=>{request.current++;setDetail(null)}},
+    ...(library?[{label:library.name,run:()=>{request.current++;setDetail(null)}}]:[]),
+    ...(detail?[{label:detail.title}]:[]),
+  ])
   if (!library) return <PageState kind="empty" title="A home for every story" description="Connect Audiobookshelf in Settings. Books and podcast libraries appear separately." action={openSettings} label="Open Settings"/>
   if (detail) return <SpokenDetail key={detail.id} item={detail} player={player} error={error} refresh={() => void open(detail)} back={() => { request.current++; setDetail(null); setRefresh(n => n + 1) }}/>
   return <div className="spoken-browser"><LibraryHeader collection={library.kind==='audiobooks'?'audiobooks':'podcasts'} subtitle={`${data.total} ${library.kind==='audiobooks'?'books':'shows'} · ${library.name}`} actions={<select aria-label="Select library" value={`${library.serverId}:${library.id}`} onChange={e => { setLibraryId(e.target.value); setPage(0);setCollectionView('all');setStatus('all') }}>{libraries.map(l => <option key={`${l.serverId}:${l.id}`} value={`${l.serverId}:${l.id}`}>{l.name}</option>)}</select>}/>

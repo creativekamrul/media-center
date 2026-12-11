@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0-beta.3
+
+Local desktop compatibility and navigation checkpoint; not a stable publication.
+
+- Follow Downtify 3.15.0 discovery-stream matching: primary artist search, provider relevance order and a ten-second duration guard. Different artist credits and release suffixes no longer reject otherwise playable matches.
+- Allow cold Downtify stream preparation beyond the standard MPV readiness timeout; Stop cancels pending loading without reporting a playback failure. Saved original-file playback and explicit Save to library remain separate.
+- Move provider, collection and media navigation into the top application breadcrumb across music, local folders, Audiobookshelf, Jellyfin, artist pages and Explore search. Remove the redundant Downtify breadcrumb/back rows, repeated Listening Room heading and repeated saved-collection section heading.
+- Add accessible album-cover Play actions in music, local albums, Downtify, Jellyfin music, artist discographies and Explore. The full album queues without opening its details.
+- Give Downtify saved-collection filters consistent sizing and keep the top navigation opaque and readable over scrolling content. Existing servers, cache and settings are not migrated or reset. No mobile changes.
+
 ## 2.6.0-beta.2
 
 Local desktop completion checkpoint; stable 2.6.0 is not ready yet.

@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { unlink } from 'node:fs/promises'
 
+export class MediaLoadCancelled extends Error { constructor(){super('Media loading was cancelled.')} }
+
 export class Mpv extends EventEmitter {
   private process?: ChildProcess
   private socket?: Socket
@@ -14,6 +16,7 @@ export class Mpv extends EventEmitter {
   private sequence = 0
   private buffer = ''
   private ready?: Promise<void>
+  private cancelPendingLoad?: () => void
   async start(path: string, video = false, windowId?: string): Promise<void> {
     if (this.socket && !this.socket.destroyed) return
     if (this.ready) return this.ready
@@ -76,18 +79,20 @@ export class Mpv extends EventEmitter {
       this.socket!.write(JSON.stringify({ command, request_id }) + '\n')
     })
   }
-  async load(url: string, options: Record<string, string>): Promise<void> {
+  cancelLoad() { this.cancelPendingLoad?.() }
+  async load(url: string, options: Record<string, string>, timeoutMs = 20000): Promise<void> {
     let finish: (error?: Error) => void = () => {}
     let cleanup = () => {}
     const loaded = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => finish(new Error('MPV could not load the media stream within 20 seconds.')), 20000)
+      const timer = setTimeout(() => finish(new Error(`MPV could not load the media stream within ${Math.round(timeoutMs/1000)} seconds.`)), timeoutMs)
       const onEvent = (event: { event: string; reason?: string }) => {
         if (event.event === 'file-loaded') finish()
         if (event.event === 'end-file' && event.reason === 'error') finish(new Error('MPV could not open this media stream.'))
       }
       const onFailure = () => finish(new Error('MPV disconnected while loading media.'))
-      cleanup = () => { clearTimeout(timer); this.off('event', onEvent); this.off('failure', onFailure) }
+      cleanup = () => { clearTimeout(timer); this.off('event', onEvent); this.off('failure', onFailure); this.cancelPendingLoad=undefined }
       finish = error => { cleanup(); error ? reject(error) : resolve() }
+      this.cancelPendingLoad=()=>finish(new MediaLoadCancelled())
       this.on('event', onEvent); this.on('failure', onFailure)
     })
     try { await Promise.all([this.command(['loadfile', url, 'replace', -1, options]).catch(error => { finish(error); throw error }), loaded]) }

@@ -19,7 +19,7 @@ import type { LocalFiles } from './local'
 import { locateTrack, progressKey } from '../shared/timeline'
 import { Audiobookshelf, type AbsSession } from './providers/audiobookshelf'
 import { Navidrome } from './providers/navidrome'
-import { Mpv } from './mpv'
+import { Mpv, MediaLoadCancelled } from './mpv'
 import { Store } from './store'
 import { Downloads, type OfflineMedia } from './downloads'
 import { defaultDailySettings, type DailySettings } from '../shared/daily'
@@ -263,6 +263,7 @@ export class Player extends EventEmitter {
         this.saveQueue()
         await this.load(this.state.queue[index], position)
       } catch (error) {
+        if(error instanceof MediaLoadCancelled)return
         this.fail(error instanceof Error ? error.message : 'Playback failed.')
         throw error
       }
@@ -378,7 +379,7 @@ export class Player extends EventEmitter {
     } else if (item.target.kind === 'downtify-track') {
       if(!this.downtifyStream)throw Error('Downtify is unavailable.')
       this.state.duration=item.duration??0
-      await this.mpv.load(await this.downtifyStream(item.target.serverId,item.target.trackId),{start:String(position??0)})
+      await this.mpv.load(await this.downtifyStream(item.target.serverId,item.target.trackId),{start:String(position??0),'network-timeout':'125'},125000)
       this.state.position=position??0
     } else if (item.target.kind === 'radio') {
       if (!(provider instanceof Navidrome))
@@ -1053,7 +1054,9 @@ export class Player extends EventEmitter {
     })
   }
   command(command: PlayerCommand) {
+    if(command.action==='stop'&&this.state.status==='loading')this.mpv.cancelLoad()
     return this.enqueue(() => this.commandInner(command)).catch((error) => {
+      if(error instanceof MediaLoadCancelled)return
       if (this.state.status === 'loading')
         this.fail(error instanceof Error ? error.message : 'Playback failed.')
       throw error

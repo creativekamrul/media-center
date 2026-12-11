@@ -452,3 +452,16 @@ This installer supersedes the earlier 1.2.0 local build recorded above.
 - Packaged Jellyfin checks passed: connection management, native media playback, seeking, subtitles, fullscreen, resume sync and next episode.
 - Floating player retains rounded corners and reserved content space; the surrounding canvas has no added gradient or shadow. App identity moved into Settings.
 - Fixtures use isolated profiles. Live user-server playback, physical audio fidelity and upgrade-in-place on the user's installation remain user acceptance checks.
+
+
+## 2026-12-11 — Desktop 2.6.0-beta.3 compatibility checkpoint
+
+- The connected server's public version endpoint reported Downtify 3.15.0. Matching was checked against that release's [streamResolve.js](https://github.com/henriquesebastiao/downtify/blob/3.15.0/frontend/src/model/streamResolve.js) and server streaming implementation, rather than assuming the older 3.9/3.13 behavior.
+- TypeScript, production build and all 417 tests across 61 files passed. Regression coverage includes changed title/credits, primary-artist query, provider relevance and duration rejection, no permanent download during resolution, standard book/podcast deadlines, longer cold-stream readiness and intentional Stop cancellation without a playback failure.
+- Full `npm run test:desktop` passed using isolated fictional Navidrome/Audiobookshelf libraries and muted real MPV. Includes book/file timelines, independent podcast episodes, original offline downloads, progress review, settings/themes, backup, restart, saved library selections, artist/album routes, gapless and crossfade, with zero renderer errors.
+- Existing Downtify 3.13 native checks passed for playlists (including repeats, order and sharing), charts, metadata, replacement, server lyrics, podcasts/progress and management. The navigation helper now uses the single global breadcrumb. Expected mini-player closure is asserted independently of Playwright's closing-page click acknowledgement.
+- `node scripts/downtify-stream-smoke.cjs` uses the source-derived 3.15 fixture in `postman/mocks/downtify-stream-315/`. It exercises a metadata-only discovery with different search credits/title, rejects an unrelated long result, plays the album without navigation and waits through delayed server preparation (about 45 seconds across MPV requests). It also verifies Stop cancellation, artist/album/Charts breadcrumb return and absence of permanent download calls.
+- Live upstream provider availability and real-account discovery playback remain user acceptance checks. No personal profiles, media, credentials, cache files or server settings were altered; no installer was executed over the user's installation and no GitHub publication is included.
+
+- Final packaged application checks also passed: Downtify 3.15 delayed native streaming, cancellation and 1024/1440px Listening Room layouts; Downtify 3.13 feature compatibility; and Jellyfin authentication, all media libraries, native audio/video, seeking, subtitles, fullscreen, resume and next episode. Jellyfin recorded zero renderer errors.
+- Local NSIS installer: `release/Media-Center-2.6.0-beta.3-win-x64.exe` (166,271,591 bytes). SHA-256: `29d39b300370e4c8e4f9ba86040461d7f6735e5397521b78a4678da2fe83ea19`. Package/lockfile/changelog release validation passed. No tag, push, publication or installation was performed.

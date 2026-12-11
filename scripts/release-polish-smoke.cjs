@@ -21,7 +21,7 @@ module.exports=async({desktop,page,artifacts})=>{
   assert.equal(await page.locator('.release-highlights article').count(),4)
   await page.screenshot({path:resolve(artifacts,'whats-new-1.0.png')})
   await page.getByRole('button',{name:'Open Downtify',exact:true}).click()
-  await page.getByRole('navigation',{name:'Downtify views',exact:true}).waitFor()
+  await page.getByRole('navigation',{name:'Breadcrumb',exact:true}).waitFor()
   await page.getByRole('button',{name:'Settings',exact:true}).click()
   await search.waitFor()
   const initial=await page.evaluate(()=>document.documentElement.dataset.theme)

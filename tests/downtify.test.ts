@@ -6,10 +6,10 @@ import {DowntifyRelay} from '../src/main/downtify'
 import {progressKey} from '../src/shared/timeline'
 
 describe('Downtify 3.9 contracts',()=>{
- let server:Server,p:Downtify,relay:DowntifyRelay,requests:{path:string;method:string;cookie?:string;body:any;query:URLSearchParams}[],redirect:boolean
+ let server:Server,p:Downtify,relay:DowntifyRelay,requests:{path:string;method:string;cookie?:string;body:any;query:URLSearchParams}[],redirect:boolean,matches:Record<string,unknown>[]
  const song={name:'Fixture discovery',artists:['Fixture artist'],album_name:'Fixture album',duration:30,song_id:'abcdefghijk',cover_url:''}
  beforeEach(async()=>{
-  requests=[];redirect=false;relay=new DowntifyRelay()
+  requests=[];redirect=false;matches=[song];relay=new DowntifyRelay()
   server=createServer(async(req,res)=>{
    const u=new URL(req.url!,'http://fixture');let body='';for await(const c of req)body+=c
    requests.push({path:u.pathname,method:req.method!,cookie:req.headers.cookie,body:body?JSON.parse(body):undefined,query:u.searchParams})
@@ -21,7 +21,7 @@ describe('Downtify 3.9 contracts',()=>{
    if(u.pathname==='/dt/api/discover/chart')return res.end(JSON.stringify({tracks:[song]}))
    if(u.pathname==='/dt/api/finder/artist')return res.end(JSON.stringify({artist_id:'24',name:'Fixture artist',top_songs:[song]}))
    if(u.pathname==='/dt/api/finder/artist/albums')return res.end(JSON.stringify([{album_id:'42',name:'Fixture album',release_type:'Single',year:2026}]))
-   if(u.pathname==='/dt/api/songs/search')return res.end(JSON.stringify([song]))
+   if(u.pathname==='/dt/api/songs/search')return res.end(JSON.stringify(matches))
    if(u.pathname==='/dt/tracks')return res.end(JSON.stringify([{file:'ext/music/Fixture song.flac',title:'Saved fixture',artist:'Fixture artist',duration:30}]))
    if(u.pathname==='/dt/playlists')return res.end(JSON.stringify([{name:'Favorites',files:['song.flac']}]))
    if(u.pathname==='/dt/api/download/batch')return res.end('{}')
@@ -59,6 +59,20 @@ describe('Downtify 3.9 contracts',()=>{
   const record=normalizeDt({...song,song_id:'deezer-42'},'one')
   expect((await p.streamPath(record)).searchParams.get('video_id')).toBe('abcdefghijk')
   expect(requests[0].path).toBe('/dt/api/songs/search');expect(requests).toHaveLength(1)
+ })
+ it('matches 3.15 discovery metadata with differing credits and release titles in relevance order',async()=>{
+  const record=normalizeDt({...song,name:'Where Is the Party (From "Silambattam")',artists:['Lead artist','Guest artist'],song_id:'deezer:42',duration:318},'one')
+  matches=[{name:'Unrelated long release',artists:['Lead artist'],duration:500,song_id:'longvideo01'},{name:'Where is the party?',artists:['Lead artist feat Guest artist'],duration:320,song_id:'abcdefghijk'}]
+  expect((await p.streamPath(record)).searchParams.get('video_id')).toBe('abcdefghijk')
+  expect(requests[0].query.get('query')).toBe('Lead artist Where Is the Party (From "Silambattam")')
+  expect(requests.every(r=>r.method==='GET')).toBe(true)
+ })
+ it('refuses a real no-match or incompatible duration without downloading',async()=>{
+  const record=normalizeDt({...song,song_id:'deezer:42'},'one')
+  matches=[{...song,duration:41}]
+  await expect(p.streamPath(record)).rejects.toThrow('playable match')
+  matches=[];await expect(p.streamPath(record)).rejects.toThrow('playable match')
+  expect(requests.every(r=>r.path==='/dt/api/songs/search'&&r.method==='GET')).toBe(true)
  })
  it('saves only after the explicit download operation and preserves original metadata',async()=>{
   const record=normalizeDt(song,'one');await p.save(record)

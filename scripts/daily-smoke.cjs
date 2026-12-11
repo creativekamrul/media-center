@@ -2,6 +2,12 @@ const assert = require('node:assert/strict')
 const {resolve} = require('node:path')
 const {readFileSync,writeFileSync} = require('node:fs')
 module.exports = async function dailySmoke({desktop,page,waitPlayback,artifacts}) {
+  const closeMini=async mini=>{
+    const closed=mini.waitForEvent('close');
+    try{await mini.getByRole('button',{name:'Close mini player',exact:true}).click()}catch(e){if(!mini.isClosed()||!String(e.message).includes('has been closed'))throw e}
+    await closed;assert.equal(mini.isClosed(),true);assert.equal(page.isClosed(),false);
+  };
+
   const settings=await page.evaluate(()=>window.mediaCenter.settings()),abs=settings.connections.find(c=>c.provider==='audiobookshelf')
   const original=await page.evaluate(()=>window.mediaCenter.playback()),local=original.queue[0]
   await page.evaluate(async()=>{const s=await window.mediaCenter.dailySettings();await window.mediaCenter.saveDailySettings({...s,gapless:true})})
@@ -36,7 +42,7 @@ module.exports = async function dailySmoke({desktop,page,waitPlayback,artifacts}
   assert.equal(await desktop.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('mini=1')).isAlwaysOnTop()),true,'Pin survives focusing the main window')
   assert.equal(await mini.getByRole('button',{name:'Unpin mini player',exact:true}).getAttribute('aria-pressed'),'true')
   await mini.getByRole('button',{name:'Unpin mini player',exact:true}).click()
-  await mini.getByRole('button',{name:'Close mini player',exact:true}).click()
+  await closeMini(mini)
   await page.evaluate(()=>window.mediaCenter.miniPlayer({action:'open'}))
   const reopened=desktop.windows().find(w=>w!==page)||await desktop.waitForEvent('window')
   await reopened.getByRole('button',{name:'Keep mini player on top',exact:true}).waitFor()
@@ -62,7 +68,7 @@ module.exports = async function dailySmoke({desktop,page,waitPlayback,artifacts}
   await page.evaluate(async p=>window.mediaCenter.savePreferences(p),miniPrefs)
   await desktop.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('mini=1')).setSize(440,248))
   await reopened.screenshot({path:resolve(artifacts,'mini-player-v03.png')})
-  await reopened.getByRole('button',{name:'Close mini player',exact:true}).click()
+  await closeMini(reopened)
   const targets=[{target:{kind:'audiobook',serverId:abs.id,bookId:'offline-book'},title:'Offline book',subtitle:'Two physical files'},{target:{kind:'podcast-episode',serverId:abs.id,showId:'offline-show',episodeId:'offline-episode'},title:'Offline episode',subtitle:'One independent episode'}]
   await page.evaluate(items=>window.mediaCenter.downloadAdd(items),targets)
   let downloads

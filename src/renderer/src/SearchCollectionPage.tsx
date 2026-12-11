@@ -35,6 +35,8 @@ async function contents(collection:SearchCollection) {
   return {tracks,releases}
 }
 
+export async function searchCollectionTracks(collection:SearchCollection){return (await contents(collection)).tracks}
+
 export function SearchCollectionPage({collection,back,open,error}:{collection:SearchCollection;back:()=>void;open:(collection:SearchCollection)=>void;error:(s:string)=>void}) {
   const nativeArtist=collection.kind==='artist'&&collection.provider!=='downtify'
   const [data,setData]=useState<Awaited<ReturnType<typeof contents>>>()

@@ -1,0 +1,6 @@
+simulation: Desktop Downtify 3.15 cold streaming
+routing: path
+mocks:
+  - name: Downtify 3.15 Cold Stream Fixture
+    routeKey: downtify
+    path: ../mocks/downtify-stream-315/config.yaml

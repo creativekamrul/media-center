@@ -1,0 +1,10 @@
+version: 1
+name: Downtify 3.15 Cold Stream Fixture
+slug: downtify-stream-315
+protocol: http
+port: 18557
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

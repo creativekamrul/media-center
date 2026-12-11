@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../src/main/store', () => ({ Store: class {} }))
 import { Player } from '../src/main/player'
-import { Mpv } from '../src/main/mpv'
+import { Mpv, MediaLoadCancelled } from '../src/main/mpv'
 import type { Store } from '../src/main/store'
 import { Audiobookshelf } from '../src/main/providers/audiobookshelf'
 import { Navidrome } from '../src/main/providers/navidrome'
@@ -28,6 +28,19 @@ describe('playback coordination', () => {
     player = new Player(mpv, store, id => id === 'n' ? nav : abs)
   })
   afterEach(async () => { await player.shutdown(); vi.useRealTimers() })
+
+  it('cancels a cold Downtify load without a playback error when Stop is requested',async()=>{
+    player.downtifyStream=vi.fn(async()=> 'http://127.0.0.1/private-stream')
+    let cancel:(e:Error)=>void=()=>{}
+    vi.mocked(mpv.load).mockImplementation(()=>new Promise<void>((_,reject)=>{cancel=reject}))
+    vi.spyOn(mpv,'cancelLoad').mockImplementation(()=>cancel(new MediaLoadCancelled()))
+    const states:string[]=[];player.on('state',s=>states.push(s.status))
+    const pending=player.play([{target:{kind:'downtify-track',serverId:'dt',trackId:'track'},title:'Discovery',subtitle:''}],0)
+    for(let i=0;i<40&&!vi.mocked(mpv.load).mock.calls.length;i++)await Promise.resolve()
+    expect(mpv.load).toHaveBeenCalled();expect(player.state.status).toBe('loading')
+    const stop=player.command({action:'stop'});await pending;await stop
+    expect(player.state.status).toBe('idle');expect(player.state.error).toBeUndefined();expect(states).not.toContain('error')
+  })
 
   it('keeps Downtify podcast playback and progress separate from ABS books and episodes',async()=>{
     const target={kind:'downtify-episode' as const,serverId:'discovery',showId:'1',episodeId:'11'}
@@ -66,7 +79,7 @@ describe('playback coordination', () => {
     const item={target:{kind:'downtify-track' as const,serverId:'discovery',trackId:'track'},title:'Discovery',subtitle:'Artist',duration:30}
     await player.play([item],0)
     expect(player.state.status).toBe('playing');expect(player.state.kind).toBe('downtify-track')
-    expect(mpv.load).toHaveBeenCalledWith('http://127.0.0.1:1234/private-capability',{start:'0'})
+    expect(mpv.load).toHaveBeenCalledWith('http://127.0.0.1:1234/private-capability',{start:'0','network-timeout':'125'},125000)
     expect(abs.start).not.toHaveBeenCalled();expect(nav.track).not.toHaveBeenCalled();expect(nav.scrobble).not.toHaveBeenCalled()
     await player.command({action:'seek',value:12})
     expect(player.state.position).toBe(12)

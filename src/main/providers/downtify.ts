@@ -68,7 +68,15 @@ export class Downtify {
   if(record.file){if(record.file.split(/[\\/]/).some(p=>p==='..')||/^[\\/]|^[a-z]:/i.test(record.file)||record.file.includes('\\'))throw Error('Invalid Downtify file path.');return this.url('media/'+record.file.split('/').map(encodeURIComponent).join('/'))}
   if(this.client){await this.client.available();this.client.assertExternal()}
   let id=record.video
-  if(!id){const matches=await this.browse({serverId:this.connection.id,view:'search',query:`${record.track.artist} ${record.track.title}`});const clean=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');id=matches.find(m=>m.video&&clean(m.track.title)===clean(record.track.title)&&clean(m.track.artist)===clean(record.track.artist)&&(!record.track.duration||!m.track.duration||Math.abs(m.track.duration-record.track.duration)<=Math.max(4,record.track.duration*.04)))?.video??''}
+  if(!id){
+   // Downtify 3.15.0's streamResolve contract uses the first credited artist
+   // and the search provider's relevance order, with a ten-second duration guard.
+   // Search metadata often adds/removes credits and release suffixes, so exact
+   // title/artist string equality rejects valid matches before streaming begins.
+   const artist=(record.artists?.find(a=>a.trim())||record.track.artist).trim()
+   const matches=await this.browse({serverId:this.connection.id,view:'search',query:`${artist} ${record.track.title.trim()}`})
+   id=matches.find(m=>m.video&&(!record.track.duration||!m.track.duration||Math.abs(m.track.duration-record.track.duration)<=10))?.video??''
+  }
   if(!id)throw Error('Downtify could not find a playable match for this track.')
   return this.url('api/stream/file',{video_id:id,duration:String(record.track.duration)})
  }
