@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.1
+
+Stable desktop Jellyfin compatibility fix.
+
+- Use the standard `Authorization: MediaBrowser ...` header for Jellyfin login, browsing, artwork, playback reports, playlist requests and original-file media/subtitle relays. Jellyfin 12 disables the legacy `X-Emby-Authorization` header by default.
+- Keep compatibility with Jellyfin 10.11.11. Add regressions and a strict native fixture that reject legacy authorization, including login, existing-session browsing, artwork and byte-range streaming.
+- Reuse existing tokens, connection IDs, preferences and media-cache paths. No reconnection, profile migration, cache cleanup or server setting changes are required when the saved token remains valid. Mobile is unchanged.
+
 ## 2.7.0
 
 Stable desktop release of the implemented and tested 2.6 preview changes. Available through the normal stable updater, including installations on 2.5.0.

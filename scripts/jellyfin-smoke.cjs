@@ -6,6 +6,7 @@ const assert=require('node:assert/strict')
 async function main(){
  const artifacts=resolve('artifacts');mkdirSync(artifacts,{recursive:true})
  const mpv=process.env.MPV_TEST_PATH||resolve('artifacts/mpv-qa/mpv.exe');assert.ok(existsSync(mpv),'Set MPV_TEST_PATH')
+ const serverVersion=process.env.JELLYFIN_TEST_VERSION||'12.4.0';
  const requests=[],reports=[],errors=[];let offline=false
  const wav=Buffer.alloc(44+48000*2*2*30);wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(2,22);wav.writeUInt32LE(48000,24);wav.writeUInt32LE(192000,28);wav.writeUInt16LE(4,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40)
  const frame=Buffer.concat([Buffer.from('FRAME\n'),Buffer.alloc(64*36,64),Buffer.alloc(64*36/2,128)]),video=Buffer.concat([Buffer.from('YUV4MPEG2 W64 H36 F30:1 Ip A1:1 C420jpeg\n'),...Array.from({length:900},()=>frame)])
@@ -13,9 +14,11 @@ async function main(){
  const song=item('song','Audio','Fixture song',{Artists:['Fixture artist']}),movie=item('movie','Movie','Fixture movie',{ProductionYear:2026,CommunityRating:8.1,OfficialRating:'PG',Studios:[{Name:'Fixture Studio'}],People:[{Id:'person',Name:'Fixture Actor',Role:'Lead',Type:'Actor'}]}),series=item('series','Series','Fixture show'),season=item('season','Season','Season 1'),episode=item('episode','Episode','Fixture episode',{SeriesId:'series',SeriesName:'Fixture show',ParentIndexNumber:1,IndexNumber:1}),next=item('next','Episode','Next fixture episode',{SeriesId:'series',ParentIndexNumber:1,IndexNumber:2}),album=item('album','MusicAlbum','Fixture album'),artist=item('artist','MusicArtist','Fixture artist'),playlist=item('playlist','Playlist','Fixture playlist')
  const all=[song,movie,series,season,episode,next,album,artist,playlist]
  const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture');let body='';for await(const c of req)body+=c;let input=body?JSON.parse(body):{};requests.push({path:url.pathname,query:Object.fromEntries(url.searchParams),input});const path=url.pathname.replace(/^\/jf\//,'');res.setHeader('Content-Type','application/json')
-  if(path==='System/Info/Public')return res.end(JSON.stringify({Version:'10.11.11',ServerName:'Fixture JellyBean'}))
+  if(path==='System/Info/Public')return res.end(JSON.stringify({Version:serverVersion,ServerName:'Fixture JellyBean'}))
+  // Jellyfin 12.4 AuthorizationContext.cs ignores X-Emby-* when legacy authorization is disabled.
+  if(!String(req.headers.authorization||'').startsWith('MediaBrowser ')){res.writeHead(401);return res.end('{}')}
   if(path==='Users/AuthenticateByName'){if(input.Pw!=='fixture-password'){res.writeHead(401);return res.end('{}')}return res.end(JSON.stringify({AccessToken:'fixture-token',User:{Id:'user',Name:'Fixture user'}}))}
-  if(!req.headers['x-emby-authorization']?.includes('fixture-token')){res.writeHead(401);return res.end('{}')}
+  if(!req.headers.authorization?.includes('fixture-token')){res.writeHead(401);return res.end('{}')}
   if(offline){res.writeHead(503);return res.end('{}')}
   if(path==='Users/user/Views')return res.end(JSON.stringify({Items:[{Id:'music',Name:'Fixture music',CollectionType:'music'},{Id:'movies',Name:'Fixture movies',CollectionType:'movies'},{Id:'shows',Name:'Fixture TV',CollectionType:'tvshows'}]}))
   if(path.endsWith('/Similar'))return res.end(JSON.stringify({Items:[series],TotalRecordCount:1}));if(path==='Shows/NextUp')return res.end(JSON.stringify({Items:[episode],TotalRecordCount:1}));
@@ -122,7 +125,7 @@ async function main(){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
   assert.deepEqual(errors,[]);assert.ok(requests.some(r=>r.path==='/jf/Audio/song/stream'));assert.ok(requests.some(r=>r.path==='/jf/Videos/movie/stream'))
   await page.evaluate(()=>window.mediaCenter.jfCommand({action:'stop'}))
-  writeFileSync(resolve(artifacts,'jellyfin-smoke.json'),JSON.stringify({passed:true,packaged:!!process.env.MEDIA_CENTER_EXECUTABLE,requests:requests.length,reports:reports.length,rendererErrors:errors},null,2));console.log('Jellyfin desktop smoke passed: auth, all media libraries, native audio/video, seeking, subtitles, fullscreen, resume sync and next episode.')
+  writeFileSync(resolve(artifacts,'jellyfin-smoke.json'),JSON.stringify({passed:true,serverVersion,legacyAuthorization:false,packaged:!!process.env.MEDIA_CENTER_EXECUTABLE,requests:requests.length,reports:reports.length,rendererErrors:errors},null,2));console.log('Jellyfin desktop smoke passed: auth, all media libraries, native audio/video, seeking, subtitles, fullscreen, resume sync and next episode.')
  }catch(e){if(desktop)console.error('Jellyfin failure state',await (await desktop.firstWindow()).evaluate(async()=>({jf:await window.mediaCenter.jfPlayback(),chrome:document.documentElement.dataset.videoChromeHidden,changes:window.chromeChanges,pointer:await window.mediaCenter.jfPointerActive().catch(e=>e.message),focus:document.activeElement?.tagName,menu:!!document.querySelector('.jf-options-menu'),guard:document.querySelector('.jf-dock :focus-visible,.jf-video-stage :focus-visible')?.outerHTML})).catch(()=>({})));if(desktop)await (await desktop.firstWindow()).screenshot({path:resolve(artifacts,'jellyfin-failure.png')}).catch(()=>{});throw e}finally{if(desktop)await desktop.close();server.closeAllConnections();await new Promise(r=>server.close(r))}
 }
 module.exports={main}

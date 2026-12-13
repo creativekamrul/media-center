@@ -4,6 +4,8 @@ The target is a full desktop replacement for Feishin and Audiobookshelf's web cl
 
 ## Available
 
+Desktop 2.7.1 uses standard Jellyfin authorization for 12.4 (legacy authorization disabled) and 10.11.11, including authenticated original-file relays. Existing connection IDs, stored tokens and cached media are retained.
+
 Stable desktop 2.7.0 includes the tested preview changes and follows the pinned Downtify 3.15.0 discovery resolver contract, including primary-artist matching, duration checks and a cancellable cold-stream loading deadline. Music, local albums, Downtify, Jellyfin music, artist discographies and Explore offer cover Play actions. The top breadcrumb carries provider/library/media hierarchy; no server, settings or media-cache migration is involved. This does not complete the broader desktop parity backlog.
 
 | Area | Working behavior |

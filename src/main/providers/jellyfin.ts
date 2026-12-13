@@ -20,7 +20,9 @@ export function mapJfItem(raw:unknown,serverId:string):JfItem {
 }
 export class Jellyfin {
  constructor(readonly config:JfConnection,private token:string,private deviceId:string){}
- headers(){return {'X-Emby-Authorization':`MediaBrowser Client="Media Center", Device="Windows", DeviceId="${this.deviceId}", Version="${APP_VERSION}", Token="${this.token}"`}}
+ // Jellyfin 12 disables legacy X-Emby-* authorization by default. The standard
+ // header also works on 10.11, so existing tokens and connection IDs stay valid.
+ headers(){return {Authorization:`MediaBrowser Client="Media Center", Device="Windows", DeviceId="${this.deviceId}", Version="${APP_VERSION}", Token="${this.token}"`}}
  url(path:string,query:Record<string,string|number|boolean|undefined>={}){const u=serverUrl(this.config.url,path);for(const [k,v]of Object.entries(query))if(v!==undefined)u.searchParams.set(k,String(v));return u}
  async get(path:string,query:Record<string,string|number|boolean|undefined>={}){return json(this.url(path,query),{headers:this.headers()})}
  async send(path:string,body:unknown,method='POST'){await request(this.url(path),{method,headers:{...this.headers(),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:path.startsWith('Sessions/')?AbortSignal.timeout(3000):undefined})}
