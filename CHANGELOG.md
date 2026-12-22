@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.2
+
+Stable desktop player and album UI fixes.
+
+- Align album-cover Play and Favorite buttons with matching 40px targets, a consistent artwork inset and an 8px gap across appearance styles. Keep both actions separate and keyboard accessible.
+- Replace the clipped main seek knob with a downward pin, center volume knobs on their tracks, and generate immersive wave contours in screen pixels instead of stretching a fixed shape. Waves freeze on pause, respect reduced motion and use colors sampled from displayed artwork.
+- Existing servers, settings, playback and cache behavior are unchanged.
+
 ## 2.7.1
 
 Stable desktop Jellyfin compatibility fix.

@@ -1,3 +1,4 @@
+import {SeekWaves} from './SeekWaves'
 import {useEffect,useRef,useState,type CSSProperties,type PointerEvent} from 'react'
 import type {PlaybackState} from '../../shared/types'
 import {progressKey} from '../../shared/timeline'
@@ -5,13 +6,13 @@ import {api} from './actions'
 import {duration,message} from './ui'
 import {VisualPlayhead} from './visual-playhead'
 
-export function SeekBar({player,error,compact=false,waves=false}:{player:PlaybackState;error:(s:string)=>void;compact?:boolean;waves?:boolean}){
+export function SeekBar({player,error,compact=false,waves=false,waveMotion=true}:{player:PlaybackState;error:(s:string)=>void;compact?:boolean;waves?:boolean;waveMotion?:boolean}){
  const item=player.queue[player.queueIndex]
  const identity=`${item?progressKey(item.target):''}:${player.queueIndex}`
  // Replacing the control discards drag/preview state before painting a different track.
- return <TrackSeek key={identity} player={player} error={error} compact={compact} waves={waves}/>
+ return <TrackSeek key={identity} player={player} error={error} compact={compact} waves={waves} waveMotion={waveMotion}/>
 }
-function TrackSeek({player,error,compact,waves}:{player:PlaybackState;error:(s:string)=>void;compact:boolean;waves:boolean}){
+function TrackSeek({player,error,compact,waves,waveMotion}:{player:PlaybackState;error:(s:string)=>void;compact:boolean;waves:boolean;waveMotion:boolean}){
  const [preview,setPreview]=useState<number|null>(null)
  const [hover,setHover]=useState<number|null>(null)
  const dragging=useRef<number|null>(null),revision=useRef(0),alive=useRef(true)
@@ -44,7 +45,7 @@ function TrackSeek({player,error,compact,waves}:{player:PlaybackState;error:(s:s
  const value=clamp(preview??(advancing?displayPosition:player.position))
  return <div className={`${compact?'seek-row mini-seek-row':'seek-row'} ${waves?'seek-with-waves':''} ${player.status==='playing'&&!player.buffering?'is-advancing':''}`}>
   {!compact&&<span>{duration(value)}</span>}
-  <div className="seek-track">{waves&&enabled&&<div className="seek-waves" aria-hidden="true" style={{width:`calc((100% - 14px) * ${Math.max(0,Math.min(1,value/player.duration))})`,right:'auto'}}><svg viewBox="0 0 1200 32" preserveAspectRatio="none">{wavePaths.map((d,i)=><path key={i} d={d}/>)}</svg></div>}<div className="chapter-ticks" aria-hidden="true">{player.duration>0&&player.chapters.filter(c=>c.start>0&&c.start<player.duration).map(c=><i key={c.id} title={c.title} style={{left:`${c.start/player.duration*100}%`}}/>)}</div><input aria-label="Playback position" aria-valuetext={`${duration(value)} of ${duration(player.duration)}`} type="range" min={0} max={player.duration||1} step="any" disabled={!enabled} value={value}
+  <div className="seek-track">{waves&&enabled&&<SeekWaves fraction={value/player.duration} advancing={advancing&&preview===null} motion={waveMotion}/>}<span className="seek-pin" aria-hidden="true" style={{left:`calc(7px + (100% - 14px) * ${value/(player.duration||1)})`}}/><div className="chapter-ticks" aria-hidden="true">{player.duration>0&&player.chapters.filter(c=>c.start>0&&c.start<player.duration).map(c=><i key={c.id} title={c.title} style={{left:`${c.start/player.duration*100}%`}}/>)}</div><input aria-label="Playback position" aria-valuetext={`${duration(value)} of ${duration(player.duration)}`} type="range" min={0} max={player.duration||1} step="any" disabled={!enabled} value={value}
    style={{'--progress':`${value/(player.duration||1)*100}%`,touchAction:'none'} as CSSProperties}
    onPointerDown={e=>{if(!enabled||e.button!==0)return;e.preventDefault();e.currentTarget.focus();e.currentTarget.setPointerCapture(e.pointerId);dragging.current=e.pointerId;revision.current++;setPreview(fromPointer(e))}}
    onPointerMove={e=>{if(enabled)setHover(fromPointer(e));if(dragging.current===e.pointerId)setPreview(fromPointer(e))}}
@@ -63,12 +64,3 @@ function TrackSeek({player,error,compact,waves}:{player:PlaybackState;error:(s:s
   {!compact&&<span>{duration(player.duration)}</span>}
  </div>
 }
-
-// Decorative contours, deliberately independent of decoded audio samples.
-const wavePaths=[0,1,2].map(layer=>{
- const points=Array.from({length:301},(_,i)=>{
-  const x=i*4,envelope=Math.pow(Math.sin(Math.PI*i/300),1.4),y=32-envelope*(Math.pow((Math.sin(x/(8+layer*3)+layer*2)+1)/2,2)*(7+layer*3)+Math.pow((Math.sin(x/19+layer)+1)/2,3)*7)
-  return `${x},${y.toFixed(2)}`
- })
- return `M0,32 L${points.join(' L')} L1200,32 Z`
-})

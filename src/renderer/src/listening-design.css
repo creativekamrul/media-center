@@ -120,15 +120,8 @@ html:root[data-theme][data-app-style] .immersive-player .seek-with-waves input {
 html:root[data-theme][data-app-style] .immersive-player .seek-with-waves input::-webkit-slider-runnable-track {height:var(--seek-height);border-radius:999px;background:linear-gradient(to right,var(--seek-thumb) var(--progress),#ffffff30 var(--progress));border:0;box-shadow:none}
 html:root[data-theme][data-app-style] .immersive-player .seek-with-waves input::-webkit-slider-thumb {appearance:none;opacity:1;width:20px;height:20px;margin-top:calc((var(--seek-height) - var(--seek-thumb-size))/2);border:0;border-radius:50%;background:var(--seek-thumb);box-shadow:0 2px 8px #0003}
 .seek-waves {position:absolute;left:7px;right:7px;bottom:14px;height:30px;pointer-events:none;overflow:hidden;z-index:0}
-.seek-waves svg {display:block;width:100%;height:100%;overflow:visible}
-.seek-waves path {fill:var(--seek-thumb);transform-origin:50% 100%}
-.seek-waves path:nth-child(1) {fill:var(--seek-thumb);opacity:.4}
-.seek-waves path:nth-child(2) {opacity:.5}
-.seek-waves path:nth-child(3) {opacity:.8}
-.with-motion .is-advancing .seek-waves path {animation:seek-wave-breathe 3.8s ease-in-out infinite alternate}
-.with-motion .is-advancing .seek-waves path:nth-child(2) {animation-delay:-1.7s;animation-duration:5.2s}
-.with-motion .is-advancing .seek-waves path:nth-child(3) {animation-delay:-2.6s;animation-duration:4.6s}
-@keyframes seek-wave-breathe {from{transform:scaleY(.65)}to{transform:scaleY(1)}}
+.seek-waves canvas {display:block;width:100%;height:100%;color:var(--seek-accent)}
+
 .screen-audio-quality {grid-column:1;grid-row:2;display:flex;align-items:center;gap:10px;color:#d1d1dc;font-size:11px}
 .screen-audio-quality>span {border:1px solid #ffffff30;border-radius:4px;padding:3px 5px;font-size:10px;letter-spacing:.04em}
 html:root[data-theme][data-app-style] .lounge-player-dock {padding:22px 40px 28px;background:linear-gradient(transparent,#08091055)}
@@ -196,3 +189,10 @@ html:root[data-theme][data-app-style] .app-shell:has(>.jf-video-stage)>.jf-dock{
 @media(max-width:760px){html:root[data-theme][data-app-style] .app-shell:has(>.jf-video-stage)>.jf-dock .jf-options{grid-row:2}}
 
 html:root[data-theme][data-app-style] .jf-dock .jf-actions>button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--text) 88%,var(--bg))}
+
+/* Volume geometry belongs to the native track; no inherited negative thumb offset. */
+html:root[data-theme][data-app-style] .volume-control input.volume{height:24px;padding:0;margin:0;appearance:none;background:transparent;border:0;box-shadow:none;--volume-track:4px;--volume-knob:10px}
+html:root[data-theme][data-app-style] .volume-control input.volume::-webkit-slider-runnable-track{height:var(--volume-track);border:0;box-shadow:none;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--volume-level),var(--line) var(--volume-level))}
+html:root[data-theme][data-app-style] .volume-control input.volume::-webkit-slider-thumb{appearance:none;width:var(--volume-knob);height:var(--volume-knob);margin-top:calc((var(--volume-track) - var(--volume-knob))/2);border:0;border-radius:50%;background:var(--accent);box-shadow:none;opacity:1}
+html:root[data-theme][data-app-style] .immersive-player .volume-control input.volume::-webkit-slider-runnable-track{background:linear-gradient(to right,#f5f5f7 var(--volume-level),#ffffff40 var(--volume-level))}
+html:root[data-theme][data-app-style] .immersive-player .volume-control input.volume::-webkit-slider-thumb{background:#f5f5f7}

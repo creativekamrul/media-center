@@ -486,3 +486,13 @@ This installer supersedes the earlier 1.2.0 local build recorded above.
 
 - Local installer `release/Media-Center-2.7.1-win-x64.exe` built successfully (166,273,220 bytes), SHA-256 `d57913056972535881cfe514d6063fb08ec1ac6c23d9e4f168132a68a6e6567f`.
 - Final packaged 12.4.0 fixture with legacy authorization disabled passed connection management, music/movie/TV libraries, muted native original audio/video, range seeking, subtitles, fullscreen, resume reporting and next episode; zero renderer errors. Authentication stays in Electron main and the capability-protected relay; MPV receives no server token.
+
+
+## Desktop 2.7.2 local player and album UI patch
+
+- Album Play and Favorite controls now have separate 40px targets and an 8px gap. The dock seek handle is a downward pin with the existing pointer/keyboard seeking behavior; volume tracks and knobs use consistent centered geometry.
+- Immersive waves use a fixed-width canvas with screen-pixel wavelengths and advancing phases, rather than stretching static paths. Both ends taper to the baseline. Animation pauses with playback, stops while hidden, respects reduced motion and the motion preference, and is capped at 30fps. These are decorative waves, not decoded audio analysis.
+- Artwork color is sampled from the already-loaded cover without renderer network access. Missing or unreadable artwork falls back to theme colors.
+- Typechecking/production build, all 422 tests across 62 files, and the full native Electron suite passed with zero renderer errors. New regressions cover fixed wavelength, changing phase, baseline endpoints and cover palettes. Native checks confirm moving waves, paused stability, artwork-color changes and existing book/podcast seeking behavior.
+- Real Electron geometry checks passed 66 album layouts (11 styles, two palettes, three widths) and 33 volume pixel-center checks (11 styles, normal/Studio/Lounge), plus downward-pin geometry. Fixture screenshots were visually reviewed. Both geometry suites also passed against CSS extracted from the final packaged application.
+- Local installer: `release/Media-Center-2.7.2-win-x64.exe`. No publication, installation or personal-profile change was performed. Servers, settings, cache and media integrations retain their existing storage and behavior.
